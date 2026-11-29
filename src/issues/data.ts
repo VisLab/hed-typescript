@@ -238,7 +238,7 @@ const issueData: Record<string, IssueType> = {
     message: issueMessageTemplate`Definition "${'definition'}" was found in string "${'string'}" in a context where definitions are not allowed.`,
   },
   illegalInExclusiveContext: {
-    hedCode: 'TAG_INVALID',
+    hedCode: 'DEFINITION_INVALID',
     level: 'error',
     message: issueMessageTemplate`"${'tag'}" can only appear in groups with other definitions but "${'string'}" has other types of groups or tags.`,
   },
