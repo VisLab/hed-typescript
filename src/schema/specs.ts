@@ -200,22 +200,26 @@ export class SchemasSpec {
    * versions (specification 3.1.2.4). A specification with a local path is not checked here: its name is known only
    * once its file is read, and the loader checks it then.
    *
+   * Namespace names are case-insensitive (specification 3.1.1), so the schema is filed under its prefix in lower
+   * case: `ts:8.5.0` and `TS:lang_1.2.0` are one merge group.
+   *
    * @param schemaSpec - A schema specification.
    * @returns This object.
    * @throws {IssueError} If the schema's name is already listed under its prefix.
    */
   public addSchemaSpec(schemaSpec: SchemaSpec): this {
-    if (this._data.has(schemaSpec.prefix)) {
-      const existingPrefixSpecs = this._data.get(schemaSpec.prefix) as SchemaSpec[]
+    const prefix = schemaSpec.prefix.toLowerCase()
+    if (this._data.has(prefix)) {
+      const existingPrefixSpecs = this._data.get(prefix) as SchemaSpec[]
       const sameName = (spec: SchemaSpec): boolean =>
         !spec.localPath && !schemaSpec.localPath && spec.library === schemaSpec.library
       if (existingPrefixSpecs.some(sameName)) {
         const schema = schemaSpec.library ? `library "${schemaSpec.library}"` : 'the standard schema'
-        IssueError.generateAndThrow('multipleVersionsOfSameLibrarySchema', { schema, prefix: schemaSpec.prefix })
+        IssueError.generateAndThrow('multipleVersionsOfSameLibrarySchema', { schema, prefix })
       }
       existingPrefixSpecs.push(schemaSpec)
     } else {
-      this._data.set(schemaSpec.prefix, [schemaSpec])
+      this._data.set(prefix, [schemaSpec])
     }
     return this
   }
