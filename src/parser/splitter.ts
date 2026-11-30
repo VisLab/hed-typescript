@@ -70,6 +70,11 @@ export default class HedStringSplitter {
    * @returns A tuple representing the parsed HED string data and any issues found.
    */
   private _splitHedString(): void {
+    if (typeof this.hedString !== 'string') {
+      this.parsedTags = null
+      this.issues.push(generateIssue('invalidTagString', {}))
+      return
+    }
     if (this.hedString === '') {
       this.parsedTags = []
       return

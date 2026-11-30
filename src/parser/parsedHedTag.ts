@@ -59,12 +59,12 @@ export default class ParsedHedTag extends ParsedHedSubstring {
   /**
    * The value of the tag, if any.
    */
-  private _value: string
+  private _value?: string
 
   /**
-   * If definition, this is the second value, otherwise empty string.
+   * If definition, this is the second value, otherwise null. Unset for a tag without a value.
    */
-  private _splitValue: string | null
+  private _splitValue?: string | null
 
   /**
    * The units if any.
@@ -371,12 +371,22 @@ export default class ParsedHedTag extends ParsedHedSubstring {
     return this._remainder
   }
 
+  /**
+   * The part of a two-part value after the name (the "#" or value of Definition, Def and Def-expand), or null.
+   *
+   * A tag without a value never sets the backing field, so this returns null for it, as declared.
+   */
   public get splitValue(): string | null {
-    return this._splitValue
+    return this._splitValue ?? null
   }
 
+  /**
+   * The value of the tag, or an empty string for a tag without a value.
+   *
+   * A tag without a value never sets the backing field, so this returns '' for it, as declared.
+   */
   public get value(): string {
-    return this._value
+    return this._value ?? ''
   }
 
   /**
@@ -490,10 +500,13 @@ export default class ParsedHedTag extends ParsedHedSubstring {
   /**
    * Checks if this HED tag has the `unitClass` attribute.
    *
+   * The unit classes belong to the value-taking form of the tag, which keeps them as entries rather than as an
+   * attribute, so `hasAttribute('unitClass')` is false for every tag.
+   *
    * @returns Whether this HED tag has the `unitClass` attribute.
    */
   public get hasUnitClass(): boolean {
-    return this.hasAttribute('unitClass')
+    return this.takesValueTag?.hasUnitClasses ?? false
   }
 
   /**
