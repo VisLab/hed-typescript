@@ -17,6 +17,23 @@ import { EventManager } from '../../parser/eventManager'
 import { type HedSchemas } from '../../schema/containers'
 
 /**
+ * Two onsets that differ by no more than this many seconds are the same time when rows are joined into event
+ * markers (the value hed-python uses).
+ */
+const ONSET_TOLERANCE = 1e-9
+
+/**
+ * The number in an onset cell, or NaN if the cell is not a number (`n/a`, empty, or invalid).
+ *
+ * @param onset - The onset cell as written.
+ * @returns The onset as a number, or NaN.
+ */
+function onsetValue(onset: string): number {
+  const text = stripNameWhitespace(onset)
+  return text === '' ? NaN : Number(text)
+}
+
+/**
  * Validator for HED data in BIDS TSV files.
  */
 export class BidsHedTsvValidator extends BidsValidator {
@@ -347,8 +364,7 @@ export class BidsHedTsvValidator extends BidsValidator {
    * @param elements - The elements representing the tsv file.
    */
   private _checkDuplicatesAcrossRows(elements: BidsTsvElement[]): void {
-    const duplicateMap = this._getOnsetMap(elements)
-    for (const elementList of duplicateMap.values()) {
+    for (const elementList of this._getOnsetGroups(elements)) {
       if (elementList.length === 1) {
         continue
       }
@@ -362,28 +378,36 @@ export class BidsHedTsvValidator extends BidsValidator {
   }
 
   /**
-   * Get map of onsets to BidsTsvElements.
+   * Group the rows that form one event marker.
    *
-   * Cells are kept as written, so an onset is grouped by its text without surrounding whitespace: `19` and ` 19 ` are
-   * the same onset. The stored cells are not changed.
+   * @remarks
+   * Rows whose onsets are equal as numbers form one event marker (specification 3.2.10.4), so `1.0` and `1.00` are
+   * joined. As in hed-python, the rows are sorted by onset and a row joins the current group while its onset is within
+   * {@link ONSET_TOLERANCE} of the group's first onset. A row whose onset is not a number (`n/a`) is never joined.
+   * Each group keeps its rows in file order.
    *
    * @param elements - The elements representing the tsv file.
-   * @returns Map of onset value to a list of elements with that onset.
+   * @returns The groups of elements, each in file order.
    */
-  private _getOnsetMap(elements: BidsTsvElement[]): Map<string, BidsTsvElement[]> {
-    const onsetMap = new Map<string, BidsTsvElement[]>()
-    for (const element of elements) {
-      if (!element.hedString) {
-        continue
+  private _getOnsetGroups(elements: BidsTsvElement[]): BidsTsvElement[][] {
+    const timed: [number, number, BidsTsvElement][] = []
+    elements.forEach((element, index) => {
+      const onset = onsetValue(element.onset)
+      if (element.hedString && Number.isFinite(onset)) {
+        timed.push([onset, index, element])
       }
-      const onset = stripNameWhitespace(element.onset)
-      if (onsetMap.has(onset)) {
-        onsetMap.get(onset)?.push(element)
+    })
+    timed.sort(([onsetA, indexA], [onsetB, indexB]) => onsetA - onsetB || indexA - indexB)
+    const groups: [number, number, BidsTsvElement][][] = []
+    for (const entry of timed) {
+      const group = groups.at(-1)
+      if (group !== undefined && Math.abs(entry[0] - group[0][0]) <= ONSET_TOLERANCE) {
+        group.push(entry)
       } else {
-        onsetMap.set(onset, [element])
+        groups.push([entry])
       }
     }
-    return onsetMap
+    return groups.map((group) => group.sort((a, b) => a[1] - b[1]).map(([, , element]) => element))
   }
 
   /**

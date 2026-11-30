@@ -238,7 +238,7 @@ const issueData: Record<string, IssueType> = {
     message: issueMessageTemplate`Definition "${'definition'}" was found in string "${'string'}" in a context where definitions are not allowed.`,
   },
   illegalInExclusiveContext: {
-    hedCode: 'TAG_INVALID',
+    hedCode: 'DEFINITION_INVALID',
     level: 'error',
     message: issueMessageTemplate`"${'tag'}" can only appear in groups with other definitions but "${'string'}" has other types of groups or tags.`,
   },
@@ -505,10 +505,10 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`Could not combine a non-partnered schema and another schema with the same prefix "${'prefix'}".`,
   },
-  deprecatedStandardSchemaVersion: {
-    hedCode: 'VERSION_DEPRECATED',
+  unsupportedStandardSchemaVersion: {
+    hedCode: 'SCHEMA_LOAD_FAILED',
     level: 'error',
-    message: issueMessageTemplate`HED standard schema version ${'version'} is deprecated. Please upgrade to a newer version.`,
+    message: issueMessageTemplate`HED standard schema version ${'version'} is not supported; the earliest supported version is 8.0.0.`,
   },
   invalidSchema: {
     hedCode: 'SCHEMA_LOAD_FAILED',

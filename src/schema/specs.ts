@@ -9,6 +9,11 @@ import semver from 'semver'
 import { IssueError } from '../issues/issues'
 
 /**
+ * A namespace name or a library name in a version specification: one or more ASCII letters (specification 3.1.1).
+ */
+const ASCII_LETTERS = /^[a-zA-Z]+$/
+
+/**
  * A schema version specification.
  */
 export class SchemaSpec {
@@ -96,11 +101,14 @@ export class SchemaSpec {
    *
    * @param versionSpec - A schema version specification string (e.g., "nickname:library_version").
    * @returns A schema specification object with parsed nickname, library, and version.
-   * @throws {IssueError} If the schema specification format is invalid.
+   * @throws {IssueError} If the schema specification format is invalid, or it names a standard schema before 8.0.0.
    */
   public static parseVersionSpec(versionSpec: string): SchemaSpec {
     const [nickname, schema] = SchemaSpec._splitPrefixAndSchema(versionSpec)
     const [library, version] = SchemaSpec._splitLibraryAndVersion(schema, versionSpec)
+    if (!library && semver.lt(version, '8.0.0')) {
+      IssueError.generateAndThrow('unsupportedStandardSchemaVersion', { version })
+    }
     return new SchemaSpec(nickname, version, library)
   }
 
@@ -145,7 +153,6 @@ export class SchemaSpec {
     originalVersion: string,
     splitCharacter: string,
   ): [string, string] {
-    const alphabeticRegExp = /^[a-zA-Z]+$/
     const versionSplit = versionSpec.split(splitCharacter)
     const secondSegment = versionSplit.pop()
     const firstSegment = versionSplit.pop()
@@ -155,7 +162,7 @@ export class SchemaSpec {
     if (secondSegment === undefined) {
       IssueError.generateAndThrow('invalidSchemaSpecification', { spec: originalVersion })
     }
-    if (firstSegment !== undefined && !alphabeticRegExp.test(firstSegment)) {
+    if (firstSegment !== undefined && !ASCII_LETTERS.test(firstSegment)) {
       IssueError.generateAndThrow('invalidSchemaSpecification', { spec: originalVersion })
     }
     return [firstSegment ?? '', secondSegment]
@@ -205,9 +212,16 @@ export class SchemasSpec {
    *
    * @param schemaSpec - A schema specification.
    * @returns This object.
-   * @throws {IssueError} If the schema's name is already listed under its prefix.
+   * @throws {IssueError} If the prefix is not a namespace name, the library name is not ASCII letters, or the schema's
+   *   name is already listed under its prefix.
    */
   public addSchemaSpec(schemaSpec: SchemaSpec): this {
+    const badPrefix = schemaSpec.prefix && !ASCII_LETTERS.test(schemaSpec.prefix)
+    const badLibrary = schemaSpec.library && !ASCII_LETTERS.test(schemaSpec.library)
+    if (badPrefix || badLibrary) {
+      const spec = schemaSpec.prefix ? `${schemaSpec.prefix}:${schemaSpec.toString()}` : schemaSpec.toString()
+      IssueError.generateAndThrow('invalidSchemaSpecification', { spec })
+    }
     const prefix = schemaSpec.prefix.toLowerCase()
     if (this._data.has(prefix)) {
       const existingPrefixSpecs = this._data.get(prefix) as SchemaSpec[]
