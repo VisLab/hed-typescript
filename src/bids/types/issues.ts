@@ -51,7 +51,7 @@ export class BidsHedIssue {
   /**
    * The line number where the issue occurred.
    */
-  public readonly line: string
+  public line: string
 
   /**
    * The path to the file where the issue occurred.
@@ -240,7 +240,7 @@ export class BidsHedIssue {
       if (issue instanceof BidsHedIssue) {
         return issue
       } else if (issue instanceof IssueError) {
-        return BidsHedIssue.fromHedIssue(issue.issue, file)
+        return BidsHedIssue.fromHedIssue(issue.issue, issue.issue.file || file)
       } else {
         return new BidsHedIssue(generateIssue('internalError', { message: issue.message }), file)
       }
@@ -258,6 +258,7 @@ export class BidsHedIssue {
       const hedIssue = issue.hedIssue
       hedIssue.addParameters(parameters)
       issue.issueMessage = hedIssue.message
+      issue.line = hedIssue.parameters?.tsvLine
     }
   }
 }

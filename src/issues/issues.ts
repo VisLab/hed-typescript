@@ -5,6 +5,7 @@
 
 import issueData, { type IssueLevel } from './data'
 import { type Bounds, isNumberPair } from '../utils/types'
+import { type FilePath } from '../bids/types/file'
 
 export type IssueParameters = Record<string, unknown>
 type IssueSavedParameters = Record<string, string>
@@ -123,6 +124,11 @@ export class Issue {
   _parameters: IssueSavedParameters
 
   /**
+   * The file this issue is in, if known. {@link BidsHedIssue.transformToBids} uses it in place of its file argument.
+   */
+  public file?: FilePath
+
+  /**
    * Constructor.
    *
    * @param internalCode - The internal error code.
@@ -130,7 +136,7 @@ export class Issue {
    * @param level - The issue level (error or warning).
    * @param parameters - The error string parameters.
    */
-  constructor(internalCode: string, hedCode: string, level: IssueLevel, parameters: IssueParameters) {
+  constructor(internalCode: string, hedCode: string, level: IssueLevel, parameters?: IssueParameters) {
     this.internalCode = internalCode
     this.hedCode = hedCode
     this.level = level
@@ -198,9 +204,10 @@ export class Issue {
    *
    * @param parameters - The new issue parameters.
    */
-  public set parameters(parameters: IssueParameters) {
+  public set parameters(parameters: IssueParameters | undefined) {
+    this._bounds = undefined
     this._parameters = {}
-    this.addParameters(parameters)
+    this.addParameters(parameters ?? {})
   }
 
   /**
@@ -245,6 +252,13 @@ export class Issue {
   }
 
   /**
+   * (Re-)generate the issue message.
+   *
+   * @deprecated The message is a getter computed from the current parameters, so there is nothing to regenerate.
+   */
+  public generateMessage(): void {}
+
+  /**
    * Find and parse the appropriate message template.
    *
    * @returns The parsed base message.
@@ -286,7 +300,7 @@ export class Issue {
    */
   private _generateHedSpecificationLink(): string {
     const hedCodeAnchor = this.hedCode.toLowerCase().replace(/_/g, '-')
-    return `For more information on this HED ${this.level}, see https://hed-specification.readthedocs.io/en/latest/Appendix_B.html#${hedCodeAnchor}`
+    return `For more information on this HED ${this.level}, see https://www.hedtags.org/hed-specification/Appendix_B.html#${hedCodeAnchor}`
   }
 }
 
