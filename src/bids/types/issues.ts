@@ -240,7 +240,7 @@ export class BidsHedIssue {
       if (issue instanceof BidsHedIssue) {
         return issue
       } else if (issue instanceof IssueError) {
-        return BidsHedIssue.fromHedIssue(issue.issue, issue.issue.file || file)
+        return BidsHedIssue.fromHedIssue(issue.issue, file)
       } else {
         return new BidsHedIssue(generateIssue('internalError', { message: issue.message }), file)
       }

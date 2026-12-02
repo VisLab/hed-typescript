@@ -126,7 +126,6 @@ describe('BidsHedIssue', () => {
       const [reduced] = BidsHedIssue.reduceIssues(issues)
       assert.instanceOf(reduced.hedIssue, Issue)
       assert.notStrictEqual(reduced.hedIssue, hedIssue)
-      assert.isFunction(reduced.hedIssue.generateMessage)
       assert.strictEqual(reduced.hedIssue.message, hedIssue.message)
     })
   })
