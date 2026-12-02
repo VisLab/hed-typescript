@@ -176,7 +176,9 @@ export abstract class SchemaEntryWithAttributesParser<
       const attributeName = getElementName(tagAttribute)
       const attribute = this.attributes.getEntry(attributeName)
       if (!attribute) {
-        IssueError.generateAndThrow('invalidSchema', { error: 'Referenced schema attribute was not found' })
+        IssueError.generateAndThrow('invalidSchema', {
+          error: `Schema attribute "${attributeName}" is used but not defined`,
+        })
       }
       if (tagAttribute.value === undefined) {
         booleanAttributes.add(attribute)
