@@ -151,7 +151,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
       if (root) {
         if (root.length !== 1) {
           IssueError.generateAndThrow('invalidSchema', {
-            error: `Tag "${shortName}" has a rooted attribute with several values`,
+            error: `Tag "${shortName}" has rooted attribute but incorrect attribute value count`,
           })
         }
         parentMap.set(lc(shortName), lc(root[0]))

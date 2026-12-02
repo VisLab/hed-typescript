@@ -62,3 +62,22 @@ What this means for callers:
 - hed-typescript keeps the language feature rather than copying hed-javascript's run-time check. The tests that
   check the run-time error, the `Constructor` tests of `tests/otherTests/definitionManager.spec.js`, exist only in
   hed-javascript.
+
+## Members deprecated in hed-javascript and absent from hed-typescript
+
+hed-javascript is the 4.x line of `hed-validator`, and hed-typescript is released as version 5.0.0. A public member
+that hed-typescript drops stays in hed-javascript 4.x, marked deprecated, so that no 4.x release breaks its public
+interface.
+
+| Member                                                         | hed-javascript 4.x                                                            | hed-typescript (5.0.0)                                         |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `Issue.generateMessage()`                                      | Deprecated; does nothing                                                      | Removed; `Issue.message` is a computed getter                  |
+| `new Issue(internalCode, hedCode, level)` without `parameters` | Deprecated; the parameters default to `{}`                                    | `parameters` is required                                       |
+| Type names `Schema` and `Schemas`                              | Deprecated type aliases of `HedSchema` and `HedSchemas` in `types/index.d.ts` | Absent; use `HedSchema` and `HedSchemas`                       |
+| Schema entry `getAttributeValue(name, alwaysReturnArray)`      | Deprecated; returns its 4.2.0 results                                         | Removed; use `getSingleAttributeValue` or `getAttributeValues` |
+| `ParsedHedTag.isUnitClass()`                                   | Deprecated; returns `hasUnitClass`                                            | Removed; use the `hasUnitClass` getter                         |
+| `new IssueError(issue, ...params)` with extra arguments        | Deprecated; the extra arguments are passed on to `Error`                      | The constructor takes only the issue                           |
+
+`generateIssue(internalCode)` still accepts a missing `parameters` argument in both. The tests of these two members,
+`should construct with no parameters` in `tests/otherTests/issues.spec.js` and the `generateMessage` assertion in
+`tests/otherTests/bidsIssues.spec.js`, exist only in hed-javascript.
