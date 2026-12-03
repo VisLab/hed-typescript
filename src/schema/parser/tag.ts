@@ -36,16 +36,11 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
    */
   protected override _parseSchema(schemaXml: HedSchemaXMLObject): void {
     const tags = this.getAllTags(schemaXml)
-    const shortTags = this.getShortTags(tags)
-    // Two tags of one name, or of names that differ only by case ("Item" under "Item"), would collapse into one entry
-    // or make a tag its own parent; report them first.
-    const tagKeys = [...shortTags.values()].map(lc)
-    if (new Set(tagKeys).size !== tagKeys.length) {
-      IssueError.generateAndThrow('duplicateTagsInSchema')
-    }
-    const parentMap = this.generateParentMap(shortTags)
+    const allShortTags = this.getShortTags(tags)
+    const shortTags = TagParser.firstOfEachName(allShortTags)
+    const parentMap = this.generateParentMap(shortTags, allShortTags)
     const [booleanAttributeDefinitions, valueAttributeDefinitions, descriptions] = this._parseAttributeElements(
-      tags.keys(),
+      shortTags.keys(),
       (element: NodeElement) => shortTags.get(element) ?? '',
     )
     // A library never extends a tag of its partner by naming it again, so every tag of an unmerged file is marked;
@@ -109,6 +104,31 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
     return shortTags
   }
 
+  /**
+   * Keep the first tag of each name in one schema.
+   *
+   * @remarks
+   * Two tags of one name, or of names that differ only by case ("Item" under "Item"), are a compliance error of that
+   * schema (SCHEMA_DUPLICATE_NODE), which loads anyway (specification 3.1.2.4). Tags are in document order, parents
+   * first, so the first is kept and a later one, with its children, is dropped; the children of a dropped tag hang
+   * under the kept tag of that name, so no tag becomes its own parent and only one declaration of a name per schema
+   * reaches the merge comparison.
+   *
+   * @param shortTags - The map from tag elements to shortened tag names.
+   * @returns The map from the kept tag elements to their shortened names.
+   */
+  private static firstOfEachName(shortTags: Map<NodeElement, string>): Map<NodeElement, string> {
+    const kept = new Map<NodeElement, string>()
+    const seen = new Set<string>()
+    for (const [element, name] of shortTags) {
+      if (!seen.has(lc(name))) {
+        seen.add(lc(name))
+        kept.set(element, name)
+      }
+    }
+    return kept
+  }
+
   private static getParentTagName(tagElement: NodeElement): string {
     const parentTagElement = tagElement.$parent
     if (parentTagElement) {
@@ -121,10 +141,14 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
   /**
    * Generate a map from each tag name to its parent tag name.
    *
-   * @param shortTags - The map from tag elements to shortened tag names.
+   * @param shortTags - The map from the kept tag elements to shortened tag names.
+   * @param allShortTags - The map from every tag element, dropped duplicates included, to its shortened name.
    * @returns A map from each tag name to its parent tag name.
    */
-  private generateParentMap(shortTags: Map<NodeElement, string>): Map<string, string> {
+  private generateParentMap(
+    shortTags: Map<NodeElement, string>,
+    allShortTags: Map<NodeElement, string>,
+  ): Map<string, string> {
     const parentMap = new Map<string, string>()
     for (const tagElement of shortTags.keys()) {
       if (!tagElement.$parent) {
@@ -132,7 +156,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
       }
 
       const tagName = lc(shortTags.get(tagElement) ?? '')
-      const parentTagName = lc(shortTags.get(tagElement.$parent) ?? '')
+      const parentTagName = lc(allShortTags.get(tagElement.$parent) ?? '')
       parentMap.set(tagName, parentTagName)
     }
     return parentMap
@@ -149,12 +173,11 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
     for (const [shortName, valueAttributes] of valueAttributeDefinitions) {
       const root = valueAttributes.get(rootedAttribute)
       if (root) {
-        if (root.length !== 1) {
-          IssueError.generateAndThrow('invalidSchema', {
-            error: `Tag "${shortName}" has rooted attribute but incorrect attribute value count`,
-          })
+        // A rooted attribute with other than one value is a compliance error of the schema, which loads anyway
+        // (specification 3.1.2.4): the first value is used.
+        if (root.length > 0) {
+          parentMap.set(lc(shortName), lc(root[0]))
         }
-        parentMap.set(lc(shortName), lc(root[0]))
         valueAttributes.delete(rootedAttribute)
       }
     }
@@ -322,6 +345,11 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
             : (this.entryTypeMap.get(parentTagName) ?? this.schemaTags.get(parentTagName))
 
       if (name.endsWith('-#')) {
+        if (parentTag === undefined) {
+          // A "#" at the top level is a compliance error of the schema, which loads anyway (specification 3.1.2.4):
+          // it has no tag to take a value for, so it is skipped.
+          continue
+        }
         if (this.entryTypeMap.has(parentTagName!) && !this.entryTypeMap.has(lc(name))) {
           IssueError.generateAndThrow('lazyPartneredSchemasShareTag', { tag: name.replace('-#', '/#') })
         }

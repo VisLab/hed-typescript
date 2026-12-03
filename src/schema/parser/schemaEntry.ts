@@ -155,9 +155,14 @@ export abstract class SchemaEntryWithAttributesParser<
     const descriptions = new Map<string, string | undefined>()
 
     for (const element of elements) {
+      const elementName = namer(element)
+      // A name listed twice in one schema is a compliance error of that schema, which loads anyway (specification
+      // 3.1.2.4); the first declaration is kept, so only one declaration per schema reaches the merge comparison.
+      if (booleanAttributeDefinitions.has(elementName)) {
+        continue
+      }
       const [booleanAttributes, valueAttributes] = this._parseAttributeElement(element)
 
-      const elementName = namer(element)
       booleanAttributeDefinitions.set(elementName, booleanAttributes)
       valueAttributeDefinitions.set(elementName, valueAttributes)
       descriptions.set(elementName, getElementDescription(element))
@@ -176,9 +181,9 @@ export abstract class SchemaEntryWithAttributesParser<
       const attributeName = getElementName(tagAttribute)
       const attribute = this.attributes.getEntry(attributeName)
       if (!attribute) {
-        IssueError.generateAndThrow('invalidSchema', {
-          error: `Schema attribute "${attributeName}" is used but not defined`,
-        })
+        // An attribute the schema does not define is a compliance error of that schema, which loads anyway
+        // (specification 3.1.2.4); the attribute is ignored.
+        continue
       }
       if (tagAttribute.value === undefined) {
         booleanAttributes.add(attribute)
@@ -230,8 +235,36 @@ export abstract class SchemaDefinitionEntryParser<
     for (const [name, valueAttributes] of valueAttributeDefinitions) {
       const booleanAttributes = booleanAttributeDefinitions.get(name) ?? new Set<SchemaAttribute>()
       const description = descriptions.get(name)
+      const existing = this.entryTypeMap.get(name)
+      if (schemaXml.HED.$.unmerged === true && existing !== undefined && !existing.hasAttribute('inLibrary')) {
+        // An unmerged partnered library MUST NOT use a name of its standard partner (specification 7.4.1), except a
+        // unit class it names only to add units; such a library cannot be loaded (specification 3.1.2.4).
+        if (this._extendsPartnerEntry(description, booleanAttributes, valueAttributes)) {
+          continue
+        }
+        IssueError.generateAndThrow('lazyPartneredSchemaOverloadsStandardEntry', { entryName: name })
+      }
       this.addEntry(name, this._buildEntry(name, description, booleanAttributes, valueAttributes))
     }
+  }
+
+  /**
+   * Whether an unmerged library's declaration with the name of a partner element only extends that element.
+   *
+   * @param description - The declaration's description.
+   * @param booleanAttributes - The declaration's boolean attributes.
+   * @param valueAttributes - The declaration's value attributes.
+   * @returns Whether the declaration extends the partner element. Only a unit class can be extended (with units).
+   */
+  protected _extendsPartnerEntry(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    description: string | undefined,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    booleanAttributes: Set<SchemaAttribute>,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    valueAttributes: Map<SchemaAttribute, string[]>,
+  ): boolean {
+    return false
   }
 
   protected abstract _getDefinitions(schemaXml: HedSchemaXMLObject): DefinitionElement[]

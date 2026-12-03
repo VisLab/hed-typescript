@@ -13,6 +13,10 @@ export default class UnitClassParser extends SchemaDefinitionEntryParser<SchemaU
   private readonly unitModifiers: SchemaEntryManager<SchemaUnitModifier>
   private unitClassesUnits: Map<string, Map<string, SchemaUnit>>
   private unitClassUnits: Map<string, SchemaUnit>
+  /**
+   * The unit classes that list each unit in the schemas of the group parsed so far.
+   */
+  private unitClassesOfUnit: Map<string, Set<string>>
 
   public constructor(
     xmlCollection: HedSchemaXMLCollection,
@@ -25,6 +29,7 @@ export default class UnitClassParser extends SchemaDefinitionEntryParser<SchemaU
 
   protected override _preprocessSchemas(schemaXml: HedSchemaXMLCollection) {
     this.unitClassesUnits = new Map<string, Map<string, SchemaUnit>>()
+    this.unitClassesOfUnit = new Map<string, Set<string>>()
     for (const schema of schemaXml) {
       this.parseUnits(schema)
     }
@@ -49,7 +54,20 @@ export default class UnitClassParser extends SchemaDefinitionEntryParser<SchemaU
     )
   }
 
+  /**
+   * A unit class named only to add units to the partner's unit class of that name: no description, no attributes.
+   */
+  protected override _extendsPartnerEntry(
+    description: string | undefined,
+    booleanAttributes: Set<SchemaAttribute>,
+    valueAttributes: Map<SchemaAttribute, string[]>,
+  ): boolean {
+    return !description && booleanAttributes.size === 0 && valueAttributes.size === 0
+  }
+
   private parseUnits(schemaXml: HedSchemaXMLObject): void {
+    // The unit classes of each unit in this schema, compared with those of the earlier schemas of the group below.
+    const classesOfUnitsHere = new Map<string, Set<string>>()
     for (const element of getDefinitionElements(schemaXml.HED, 'unitClass')) {
       const elementName = getElementName(element)
       this.unitClassUnits = this.unitClassesUnits.get(elementName) ?? new Map<string, SchemaUnit>()
@@ -62,9 +80,41 @@ export default class UnitClassParser extends SchemaDefinitionEntryParser<SchemaU
       for (const [name, valueAttributes] of unitValueAttributeDefinitions) {
         const booleanAttributes = unitBooleanAttributeDefinitions.get(name) ?? new Set<SchemaAttribute>()
         const description = unitValueDescriptions.get(name)
+        this.checkUnitClass(name, elementName)
+        const existing = this.unitClassUnits.get(name)
+        if (schemaXml.HED.$.unmerged === true && existing !== undefined && !existing.hasAttribute('inLibrary')) {
+          // A unit of the standard partner (specification 7.4.1); such a library cannot be loaded (3.1.2.4).
+          IssueError.generateAndThrow('lazyPartneredSchemaOverloadsStandardEntry', { entryName: name })
+        }
         this.addUnit(name, new SchemaUnit(name, description, booleanAttributes, valueAttributes, this.unitModifiers))
+        classesOfUnitsHere.set(name, (classesOfUnitsHere.get(name) ?? new Set<string>()).add(elementName))
       }
       this.unitClassesUnits.set(elementName, this.unitClassUnits)
+    }
+    for (const [name, classes] of classesOfUnitsHere) {
+      this.unitClassesOfUnit.set(name, (this.unitClassesOfUnit.get(name) ?? new Set<string>()).union(classes))
+    }
+  }
+
+  /**
+   * Check that a unit an earlier schema of the group declared is in the same unit class here.
+   *
+   * @remarks
+   * The unit class is the parent of a unit, and an element shared by two schemas of a merge group must have the same
+   * ancestor path in each (specification 3.1.2.4). A unit listed in two unit classes of one schema is a compliance
+   * error of that schema, which loads anyway, so only the earlier schemas are compared.
+   *
+   * @param unitName - The unit name.
+   * @param unitClassName - The name of the unit class that lists it in this schema.
+   */
+  private checkUnitClass(unitName: string, unitClassName: string): void {
+    const earlierClasses = this.unitClassesOfUnit.get(unitName)
+    if (earlierClasses !== undefined && !earlierClasses.has(unitClassName)) {
+      IssueError.generateAndThrow('lazyPartneredSchemasShareUnitInDifferentUnitClasses', {
+        unit: unitName,
+        unitClass: [...earlierClasses].join('", "'),
+        otherUnitClass: unitClassName,
+      })
     }
   }
 

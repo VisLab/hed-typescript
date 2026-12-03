@@ -500,6 +500,16 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`Lazy partnered schemas are incompatible because they share the entry "${'entryName'}". These schemas require different prefixes.`,
   },
+  lazyPartneredSchemasShareUnitInDifferentUnitClasses: {
+    hedCode: 'SCHEMA_LOAD_FAILED',
+    level: 'error',
+    message: issueMessageTemplate`Lazy partnered schemas are incompatible because the unit "${'unit'}" is in unit class "${'unitClass'}" in one schema and in unit class "${'otherUnitClass'}" in another. These schemas require different prefixes.`,
+  },
+  lazyPartneredSchemaOverloadsStandardEntry: {
+    hedCode: 'SCHEMA_LOAD_FAILED',
+    level: 'error',
+    message: issueMessageTemplate`Could not merge lazy partnered schema because "${'entryName'}" has the name of an element or schema attribute of its standard schema partner.`,
+  },
   nonPartneredSchemaWithAnotherSchema: {
     hedCode: 'SCHEMA_LOAD_FAILED',
     level: 'error',
