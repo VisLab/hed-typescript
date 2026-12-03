@@ -68,8 +68,15 @@ export default class UnitClassParser extends SchemaDefinitionEntryParser<SchemaU
   private parseUnits(schemaXml: HedSchemaXMLObject): void {
     // The unit classes of each unit in this schema, compared with those of the earlier schemas of the group below.
     const classesOfUnitsHere = new Map<string, Set<string>>()
+    // A unit class declared twice in one schema is a compliance error of that schema, which loads anyway (specification
+    // 3.1.2.4); as in _parseAttributeElements, only its first declaration is kept, units included.
+    const unitClassesHere = new Set<string>()
     for (const element of getDefinitionElements(schemaXml.HED, 'unitClass')) {
       const elementName = getElementName(element)
+      if (unitClassesHere.has(elementName)) {
+        continue
+      }
+      unitClassesHere.add(elementName)
       this.unitClassUnits = this.unitClassesUnits.get(elementName) ?? new Map<string, SchemaUnit>()
       if (element.unit === undefined) {
         continue
