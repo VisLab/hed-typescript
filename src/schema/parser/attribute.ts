@@ -4,11 +4,18 @@ import type SchemaEntryManager from '../entries/schemaEntryManager'
 import type SchemaProperty from '../entries/property'
 import SchemaAttribute from '../entries/attribute'
 
+import { IssueError } from '../../issues/issues'
+
 export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> {
   /**
    * The schema properties.
    */
   private readonly properties: SchemaEntryManager<SchemaProperty>
+
+  /**
+   * The names of the standard schema's attributes: those declared without inLibrary by a standard or merged file.
+   */
+  private readonly standardNames = new Set<string>()
 
   /**
    * Constructor.
@@ -27,8 +34,24 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
    * @param schemaXml - The XML for a specific schema.
    */
   protected override _parseSchema(schemaXml: HedSchemaXMLObject): void {
+    const unmerged = schemaXml.HED.$.unmerged === true
+    const namesHere = new Set<string>()
     for (const definition of getDefinitionElements(schemaXml.HED, 'schemaAttribute')) {
       const attributeName = getElementName(definition)
+      // A name listed twice in one schema is a compliance error of that schema, which loads anyway (specification
+      // 3.1.2.4); the first declaration is kept.
+      if (namesHere.has(attributeName)) {
+        continue
+      }
+      namesHere.add(attributeName)
+      if (unmerged && this.standardNames.has(attributeName)) {
+        // An unmerged partnered library MUST NOT use a name of its standard partner (specification 7.4.1); such a
+        // library cannot be loaded (specification 3.1.2.4).
+        IssueError.generateAndThrow('lazyPartneredSchemaOverloadsStandardEntry', { entryName: attributeName })
+      }
+      if (!unmerged && !(definition.property ?? []).some((element) => getElementName(element) === 'inLibrary')) {
+        this.standardNames.add(attributeName)
+      }
       const attributeDescription = getElementDescription(definition)
       const propertyElements = definition.property ?? []
       const properties = propertyElements
