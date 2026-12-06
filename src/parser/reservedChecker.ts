@@ -13,12 +13,19 @@ import type ParsedHedColumnSplice from './parsedHedColumnSplice'
 import type ParsedHedGroup from './parsedHedGroup'
 import type ParsedHedString from './parsedHedString'
 import type ParsedHedTag from './parsedHedTag'
+import type SchemaTag from '../schema/entries/tag'
 import { getTagListString } from './parseUtils'
 import reservedTags from '../data/json/reserved_tags.json'
 import { generateIssue, type Issue, IssueError } from '../issues/issues'
 import { checkFileVersion } from '../utils/specFiles'
 
 checkFileVersion(reservedTags, 'fileVersion', 'reserved_tags.json')
+
+/**
+ * The reserved tag whose group may not contain a Def-expand group at any level (specification 3.2.8.5, Appendix B
+ * TAG_GROUP_ERROR f). reserved_tags.json has no field for this rule.
+ */
+const DEF_EXPAND_FORBIDDEN_IN = 'Event-context'
 
 /**
  * A row of the reserved-tag file: the group rules of one reserved tag.
@@ -151,6 +158,7 @@ export class ReservedChecker {
     const checks = [
       () => this.checkUnique(hedString),
       () => this.checkTagGroupLevels(hedString, fullValidation),
+      () => this.checkTopLevelTagGroupCount(hedString),
       () => this.checkTopGroupRequirements(hedString),
     ]
     for (const check of checks) {
@@ -163,19 +171,27 @@ export class ReservedChecker {
   }
 
   /**
-   * Check for tags with the unique attribute.
+   * Check for tags with the unique attribute (specification 3.2.10.3, Appendix B TAG_NOT_UNIQUE a).
+   *
+   * @remarks
+   * The unique attribute is inherited, and a tag with it and its descendants are counted together: the string may
+   * hold at most one tag whose topmost schema ancestor-or-self with the attribute is the same schema tag. Schema
+   * tags are compared, not names, so tags of different schemas never match and a sibling whose name only begins
+   * with the unique tag's name is not counted.
    *
    * @param hedString - The HED string to be checked for tags with the unique attribute.
    * @returns An array of `Issue` objects if there are violations; otherwise, an empty array.
    */
   checkUnique(hedString: ParsedHedString): Issue[] {
     const uniqueTags = hedString.tags.filter((tag) => tag.hasAttribute('unique'))
-    const uniqueNames = new Set()
+    const uniqueKeys = new Set<SchemaTag>()
     for (const tag of uniqueTags) {
-      if (uniqueNames.has(tag.schemaTag.name)) {
+      const lineage = [tag.schemaTag, ...tag.schemaTag.ancestors]
+      const key = lineage.filter((schemaTag) => schemaTag.hasAttribute('unique')).at(-1) ?? tag.schemaTag
+      if (uniqueKeys.has(key)) {
         return [generateIssue('multipleUniqueTags', { tag: tag.originalTag, string: hedString.hedString })]
       }
-      uniqueNames.add(tag.schemaTag.name)
+      uniqueKeys.add(key)
     }
     return []
   }
@@ -217,6 +233,38 @@ export class ReservedChecker {
         issues.push(generateIssue('missingTagGroup', { tag: tag.originalTag, string: hedString.hedString }))
       }
     })
+    return issues
+  }
+
+  /**
+   * Check that no top-level group holds more than one tag with the topLevelTagGroup attribute (specification
+   * 3.2.7.2, Appendix B TAG_GROUP_ERROR c).
+   *
+   * @remarks
+   * Each tag is tested on its own, so a tag and its descendant count as two. A group whose such tags are all
+   * reserved tags is left to {@link checkTopGroupRequirements}, which applies the rule of the governing row
+   * (Delay may share a group with Onset, Offset, Inset or Duration).
+   *
+   * @param hedString - The HED string to be checked.
+   * @returns An array with one `Issue` per offending group; otherwise, an empty array.
+   */
+  checkTopLevelTagGroupCount(hedString: ParsedHedString): Issue[] {
+    const issues: Issue[] = []
+    for (const group of hedString.tagGroups) {
+      const topLevelTags = group.topTags.filter((tag) => ReservedChecker.hasTopLevelTagGroupAttribute(tag))
+      if (topLevelTags.length < 2) {
+        continue
+      }
+      if (topLevelTags.every((tag) => ReservedChecker.reservedMap.has(tag.schemaTag.name))) {
+        continue
+      }
+      issues.push(
+        generateIssue('multipleTopLevelTagGroupTags', {
+          tag: topLevelTags[1].originalTag,
+          otherTag: topLevelTags[0].originalTag,
+        }),
+      )
+    }
     return issues
   }
 
@@ -293,6 +341,8 @@ export class ReservedChecker {
    *    row is secondary to one that requires an anchor (the splice may supply that tag). The checks that no
    *    substitution can repair are made: a splice where none is allowed, more than one anchor, a disallowed
    *    tag, too many inner groups that cannot vanish.
+   *  - An Event-context group must not contain a Def-expand group at any level (specification 3.2.8.5, Appendix B
+   *    TAG_GROUP_ERROR f); each one is reported.
    */
   private _checkGroupRequirements(group: ParsedHedGroup, reservedTags: ParsedHedTag[]): Issue[] {
     const governingTag = ReservedChecker.getGoverningTag(reservedTags)
@@ -310,6 +360,19 @@ export class ReservedChecker {
       IssueError.generateAndThrowInternalError(`No content issues for reserved-tag error code "${row.ERROR_CODE}"`)
     }
     const deferred = !group.columnSpliceIterator().next().done
+
+    // No Def-expand group at any level of an Event-context group (3.2.8.5). A Def tag is allowed.
+    if (governingTag.schemaTag.name === DEF_EXPAND_FORBIDDEN_IN) {
+      const defExpandGroups = [...group.subParsedGroupIterator('Def-expand')]
+      if (defExpandGroups.length > 0) {
+        return defExpandGroups.map((defExpandGroup) =>
+          generateIssue('defExpandInEventContext', {
+            defExpandGroup: defExpandGroup.originalTag,
+            tagGroup: group.originalTag,
+          }),
+        )
+      }
+    }
 
     // A column splice anywhere in a group whose row does not allow one (rule 5).
     if (!row.allowSpliceInGroup) {
