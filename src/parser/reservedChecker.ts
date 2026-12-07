@@ -179,10 +179,12 @@ export class ReservedChecker {
    * tags are compared, not names, so tags of different schemas never match and a sibling whose name only begins
    * with the unique tag's name is not counted.
    *
-   * Each top-level group that a Delay moves to a later time (see {@link getDelayedContent}) is its own scope, and
-   * the rest of the string is one scope: the moved group takes no part in the checks of its own row (specification
-   * 3.2.8.4), and in a timeline file the event marker it joins is checked when the markers are assembled. This
-   * holds in HED strings and sidecar values too, which have no time.
+   * Each top-level group that has the form of a group a Delay moves to a later time (see {@link getDelayedContent})
+   * is its own scope, and the rest of the string is one scope: the moved group takes no part in the checks of its
+   * own row (specification 3.2.8.4), and in a timeline file the event marker it joins is checked when the markers
+   * are assembled. This holds in HED strings and sidecar values too, which have no time. The scopes depend on the
+   * form only, not on the value of Delay, so a sidecar value such as `(Delay/# s, (Uniq-child))` is scoped as the
+   * row it becomes once the placeholder is replaced.
    *
    * @param hedString - The HED string to be checked for tags with the unique attribute.
    * @returns An array of `Issue` objects if there are violations; otherwise, an empty array.
@@ -209,31 +211,30 @@ export class ReservedChecker {
    * Return what a top-level group holding Delay places at its delayed time (specification 3.2.8.4).
    *
    * @remarks
-   * A group moves if it has exactly one Delay tag whose value converts to seconds and it has one of two forms: Delay
-   * is its only top tag and it has one inner group, which is what moves; or Delay accompanies one of the tags of the
-   * Delay row's secondaryWith (Onset, Offset, Inset, Duration), and the group without its Delay tag moves. Any other
-   * group holding Delay does not move; the reserved-tag checks and the time-conversion check report it.
+   * A group moves if it has exactly one Delay tag and one of two forms: Delay is its only top tag and it has one
+   * inner group, which is what moves; or Delay accompanies one of the tags of the Delay row's secondaryWith (Onset,
+   * Offset, Inset, Duration), and the group without its Delay tag moves. Any other group holding Delay does not
+   * move; the reserved-tag checks report it. The text keeps each tag's schema prefix (`ts:Red`).
    *
    * @param group - A top-level group.
-   * @returns The delay in seconds and the text placed at the delayed time, or null if the group does not move.
+   * @returns The delay in seconds, or null if the value does not convert to seconds (a placeholder, or a unit
+   *     without a conversion factor, which the time-conversion check reports), and the text placed at the delayed
+   *     time; or null if the group does not have a form that moves.
    */
-  static getDelayedContent(group: ParsedHedGroup): { delay: number; text: string } | null {
+  static getDelayedContent(group: ParsedHedGroup): { delay: number | null; text: string } | null {
     const delayTags = group.reservedTags.get('Delay') ?? []
     if (delayTags.length !== 1) {
       return null
     }
     const delay = delayTags[0].valueAsDefaultUnit()
-    if (delay === null) {
-      return null
-    }
     if (group.topTags.length === 1 && group.topGroups.length === 1 && group.tags.length === 2) {
-      return { delay, text: group.topGroups[0].originalTag }
+      return { delay, text: group.topGroups[0].toString() }
     }
     const primaryTags = ReservedChecker.reservedMap.get('Delay')?.secondaryWith ?? []
     if (primaryTags.some((name) => group.reservedTags.has(name))) {
       const text = group.tags
         .filter((item) => item !== delayTags[0])
-        .map((item) => item.originalTag)
+        .map((item) => item.toString())
         .join(', ')
       return { delay, text: `(${text})` }
     }
