@@ -36,12 +36,6 @@ function onsetValue(onset: string): number {
 }
 
 /**
- * The reserved tags beside which Delay times the group instead of governing it (the secondaryWith of Delay in
- * reserved_tags.json).
- */
-const DELAY_PRIMARY_TAGS = ReservedChecker.reservedMap.get('Delay')?.secondaryWith ?? []
-
-/**
  * A piece of an event marker: the part of a row's annotation that is validated at one time.
  */
 interface MarkerPiece {
@@ -451,29 +445,11 @@ export class BidsHedTsvValidator extends BidsValidator {
    * @param group - A top-level group of a row.
    * @param onset - The onset of the group's row.
    * @param element - The group's row.
-   * @returns The piece, or null if the group does not move (it has no Delay, or not one of the two forms).
+   * @returns The piece, or null if the group does not move (see {@link ReservedChecker.getDelayedContent}).
    */
   private _getDelayedPiece(group: ParsedHedGroup, onset: number, element: BidsTsvElement): MarkerPiece | null {
-    const delayTags = group.reservedTags.get('Delay') ?? []
-    if (delayTags.length !== 1) {
-      return null
-    }
-    const delay = delayTags[0].valueAsDefaultUnit()
-    if (delay === null) {
-      return null
-    }
-    const time = onset + delay
-    if (group.topTags.length === 1 && group.topGroups.length === 1 && group.tags.length === 2) {
-      return { time, element, text: group.topGroups[0].originalTag }
-    }
-    if (DELAY_PRIMARY_TAGS.some((name) => group.reservedTags.has(name))) {
-      const text = group.tags
-        .filter((item) => item !== delayTags[0])
-        .map((item) => item.originalTag)
-        .join(', ')
-      return { time, element, text: `(${text})` }
-    }
-    return null
+    const content = ReservedChecker.getDelayedContent(group)
+    return content === null ? null : { time: onset + content.delay, element, text: content.text }
   }
 
   /**
