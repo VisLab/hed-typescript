@@ -238,10 +238,6 @@ export default class SchemaUnit extends SchemaEntryWithAttributes {
     }
   }
 
-  public get isPrefixUnit(): boolean {
-    return this.hasAttribute('unitPrefix')
-  }
-
   public get isSIUnit(): boolean {
     return this.hasAttribute('SIUnit')
   }
@@ -270,15 +266,12 @@ export default class SchemaUnit extends SchemaEntryWithAttributes {
   /**
    * Determine if a value has this unit.
    *
-   * @param value - Either the whole value or the part after a blank (if not a prefix unit)
+   * @param value - The part of a tag value after the blank.
    * @returns Whether the value has these units.
    */
   public validateUnit(value: string): boolean {
     if (value == null || value === '') {
       return false
-    }
-    if (this.isPrefixUnit) {
-      return value.startsWith(this.name)
     }
     if (this._compoundComponents !== null) {
       return this._matchCompound(value) !== null
@@ -358,7 +351,7 @@ export default class SchemaUnit extends SchemaEntryWithAttributes {
    */
   private _simpleModifier(value: string): string | null {
     const plainForms = this._plainForms()
-    if (this.isPrefixUnit || plainForms.includes(value)) {
+    if (plainForms.includes(value)) {
       return ''
     }
     const modifier = [...this._modifierFactors.keys()].find(

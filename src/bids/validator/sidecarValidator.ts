@@ -148,7 +148,11 @@ export class BidsHedSidecarValidator extends BidsValidator {
           this.sidecar.file,
         ),
       ]
-    } else if (!sidecarKey.valueString && !sidecarKey.hasDefinitions && numberPlaceholders > 0) {
+    } else if (sidecarKey.hasDefinitions) {
+      // A dummy entry of definitions, a dictionary or a single string, is not a value entry: the placeholders of a
+      // definition are checked with the definition (specification 3.2.8.1).
+      return []
+    } else if (!sidecarKey.valueString && numberPlaceholders > 0) {
       return [
         BidsHedIssue.fromHedIssue(
           generateIssue('invalidSidecarPlaceholder', { sidecarKey: sidecarKeyName, string: hedString.hedString }),
