@@ -185,7 +185,7 @@ class HedStringParser {
   }
 
   /**
-   * If placeholders are not allowed and the string has placeholders, return an issue.
+   * If placeholders are not allowed and a tag of the string has a "#" after a slash, return an issue.
    *
    * @returns Issues due to unwanted placeholders.
    */
@@ -194,7 +194,9 @@ class HedStringParser {
       return []
     }
     const checkString = this.hedString instanceof ParsedHedString ? this.hedString.hedString : this.hedString
-    if (checkString.split('#').length > 1) {
+    // Only a "#" that follows a slash of its tag is a placeholder. A "#" in a tag name (Ex: "Red#") is reported
+    // with the tag as TAG_INVALID (specification Appendix B).
+    if (/\/[^,()]*#/.test(checkString)) {
       return [generateIssue('invalidPlaceholderContext', { string: checkString })]
     }
     return []
