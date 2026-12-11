@@ -15,6 +15,11 @@ import { IssueError } from '../../issues/issues'
 
 const lc = (str: string) => str.toLowerCase()
 
+/**
+ * The value attributes that tags inherit as well as the boolean ones (processRecursiveValueAttributes).
+ */
+const INHERITED_VALUE_ATTRIBUTES = ['isPartOf', 'relatedTag', 'suggestedTag']
+
 export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag> {
   private readonly unitClasses: SchemaEntryManager<SchemaUnitClass>
   private readonly valueClasses: SchemaEntryManager<SchemaValueClass>
@@ -51,6 +56,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
     const tagUnitClassDefinitions = this.processTagUnitClasses(shortTags, valueAttributeDefinitions)
     const tagValueClassDefinitions = this.processTagValueClasses(shortTags, valueAttributeDefinitions)
     this.processRecursiveAttributes(parentMap, booleanAttributeDefinitions)
+    this.processRecursiveValueAttributes(parentMap, valueAttributeDefinitions)
 
     this.createSchemaTags(
       booleanAttributeDefinitions,
@@ -303,6 +309,70 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
       const parentKey = parentMap.get(lc(name))
       if (parentKey !== undefined && !name.endsWith('-#')) {
         booleanAttributeDefinitions.set(name, booleanAttributeDefinitions.get(name)!.union(passedDownBy(parentKey)))
+      }
+    }
+  }
+
+  /**
+   * Propagate the recursive tag-relation attributes (isPartOf, relatedTag and suggestedTag) to descendant tags.
+   *
+   * The schema makes them inherited (no annotationProperty); no validation uses them, but they are part of each tag's
+   * value attributes. A tag's own values come first, then those of its ancestors from the closest up, without
+   * repeats, as in hed-python. Unlike the boolean attributes, a "#" child inherits them too. Descendants follow the
+   * parent map, so a rooted tag inherits from its anchor.
+   *
+   * @param parentMap The parent map (lowercase short names), with the rooted tags placed.
+   * @param valueAttributeDefinitions The value attributes by short name, modified in place.
+   */
+  private processRecursiveValueAttributes(
+    parentMap: Map<string, string>,
+    valueAttributeDefinitions: Map<string, Map<SchemaAttribute, string[]>>,
+  ): void {
+    const attributes = INHERITED_VALUE_ATTRIBUTES.map((name) => this.attributes.getEntry(name)).filter(
+      (attribute): attribute is SchemaAttribute => attribute?.recursive === true,
+    )
+    if (attributes.length === 0) {
+      return
+    }
+    // The names are unique apart from case (_parseSchema).
+    const namesByKey = new Map([...valueAttributeDefinitions.keys()].map((name) => [lc(name), name]))
+    const resolved = new Map<string, Map<SchemaAttribute, string[]>>()
+    // The values of the inherited attributes of a tag: its own and those of its ancestors.
+    const valuesOf = (key: string): Map<SchemaAttribute, string[]> => {
+      const known = resolved.get(key)
+      if (known !== undefined) {
+        return known
+      }
+      // Marked before recursing, so a cycle in the parent map (rooted tags anchored on each other) ends.
+      resolved.set(key, new Map<SchemaAttribute, string[]>())
+      const name = namesByKey.get(key)
+      const values = new Map<SchemaAttribute, string[]>()
+      if (name === undefined) {
+        // A parent from an earlier schema of the group already carries everything it inherited.
+        const entry = this.entryTypeMap.get(key)
+        for (const attribute of attributes) {
+          const carried = entry?.valueAttributeNames.get(attribute.name)
+          if (carried !== undefined) {
+            values.set(attribute, carried)
+          }
+        }
+      } else {
+        const own = valueAttributeDefinitions.get(name)!
+        const parentKey = parentMap.get(key)
+        const inherited = parentKey === undefined ? new Map<SchemaAttribute, string[]>() : valuesOf(parentKey)
+        for (const attribute of attributes) {
+          const combined = [...new Set([...(own.get(attribute) ?? []), ...(inherited.get(attribute) ?? [])])]
+          if (combined.length > 0) {
+            values.set(attribute, combined)
+          }
+        }
+      }
+      resolved.set(key, values)
+      return values
+    }
+    for (const [name, own] of valueAttributeDefinitions) {
+      for (const [attribute, values] of valuesOf(lc(name))) {
+        own.set(attribute, values)
       }
     }
   }
