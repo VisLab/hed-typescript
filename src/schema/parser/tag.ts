@@ -270,7 +270,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
    * @remarks
    * Descendants follow the parent map, which includes the tags placed by a "rooted" attribute, so a tag whose parent an
    * earlier schema of the group declared (a rooted tag of an unmerged library) inherits from that parent tag. "#"
-   * children inherit nothing.
+   * children inherit nothing, and a tag with a "#" child does not inherit extensionAllowed.
    *
    * @param parentMap - The parent map (lowercase short names), with the rooted tags placed.
    * @param booleanAttributeDefinitions - The boolean attributes by short name, modified in place.
@@ -305,10 +305,21 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
       passedDown.set(key, attributes)
       return attributes
     }
+    // A tag with a "#" child takes a value and cannot be extended, so it does not inherit extensionAllowed.
+    const extensionAllowed = this.attributes.getEntry('extensionAllowed')
+    const valueParents = new Set(
+      [...booleanAttributeDefinitions.keys()]
+        .filter((name) => name.endsWith('-#'))
+        .map((name) => lc(name.slice(0, -2))),
+    )
     for (const name of booleanAttributeDefinitions.keys()) {
       const parentKey = parentMap.get(lc(name))
       if (parentKey !== undefined && !name.endsWith('-#')) {
-        booleanAttributeDefinitions.set(name, booleanAttributeDefinitions.get(name)!.union(passedDownBy(parentKey)))
+        let inherited = passedDownBy(parentKey)
+        if (extensionAllowed !== undefined && valueParents.has(lc(name))) {
+          inherited = inherited.difference(new Set([extensionAllowed]))
+        }
+        booleanAttributeDefinitions.set(name, booleanAttributeDefinitions.get(name)!.union(inherited))
       }
     }
   }
