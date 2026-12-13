@@ -8,6 +8,18 @@ import { BidsHedIssue } from '../bids/types/issues'
 import { type BidsTsvElement } from '../bids/types/tsv'
 import { generateIssue, IssueError } from '../issues/issues'
 import { FilePath } from '../bids/types/file'
+import { stripNameWhitespace } from '../utils/string'
+
+/**
+ * The number in an onset cell, or NaN if the cell is not a number (`n/a`, empty, or invalid).
+ *
+ * @param onset - The onset cell as written.
+ * @returns The onset as a number, or NaN.
+ */
+export function onsetValue(onset: string): number {
+  const text = stripNameWhitespace(onset)
+  return text === '' ? NaN : Number(text)
+}
 
 export class Event {
   /**
@@ -66,7 +78,7 @@ export class Event {
     if (group.requiresDefTag.length === 0 && !group.reservedTags.has('Delay')) {
       return [null, []]
     }
-    let onset = Number(element.onset)
+    let onset = onsetValue(element.onset)
     if (!Number.isFinite(onset)) {
       return [
         null,

@@ -5,7 +5,7 @@
 
 import { BidsHedIssue } from '../types/issues'
 import { isMissingTsvValue } from '../tsvParser'
-import { isPaddedName, stripNameWhitespace } from '../../utils/string'
+import { isPaddedName } from '../../utils/string'
 import { BidsTsvElement, type BidsTsvFile, BidsTsvRow } from '../types/tsv'
 import { BidsValidator } from './validator'
 import { parseHedString, parseStandaloneString } from '../../parser/parser'
@@ -15,7 +15,7 @@ import type ParsedHedSubstring from '../../parser/parsedHedSubstring'
 import { generateIssue } from '../../issues/issues'
 import { ReservedChecker } from '../../parser/reservedChecker'
 import { getTagListString, replaceColumnReferences } from '../../parser/parseUtils'
-import { EventManager } from '../../parser/eventManager'
+import { EventManager, onsetValue } from '../../parser/eventManager'
 import { type HedSchemas } from '../../schema/containers'
 
 /**
@@ -23,17 +23,6 @@ import { type HedSchemas } from '../../schema/containers'
  * markers (the value hed-python uses).
  */
 const ONSET_TOLERANCE = 1e-9
-
-/**
- * The number in an onset cell, or NaN if the cell is not a number (`n/a`, empty, or invalid).
- *
- * @param onset - The onset cell as written.
- * @returns The onset as a number, or NaN.
- */
-function onsetValue(onset: string): number {
-  const text = stripNameWhitespace(onset)
-  return text === '' ? NaN : Number(text)
-}
 
 /**
  * A piece of an event marker: the part of a row's annotation that is validated at one time.
