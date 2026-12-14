@@ -7,6 +7,8 @@ export type NodeElement = DefinitionElement & { node?: NodeElement[]; $parent?: 
 export type UnitClassElement = DefinitionElement & { unit: DefinitionElement[] }
 export type SchemaAttributeElement = NamedElement & DescribedElement & { property: AttributeElement[] }
 export type PropertyElement = NamedElement & DescribedElement
+/** A row of an extra section (Sources, Prefixes, External annotations): text fields and the inLibrary attribute. */
+export type ExtraRowElement = { [field: string]: unknown; attribute?: AttributeElement[] }
 
 export type HedSchemaRootElement = {
   $: { version: string; library?: string; unmerged?: boolean; withStandard?: string }
@@ -26,6 +28,9 @@ export type HedSchemaRootElement = {
   propertyDefinitions: {
     propertyDefinition?: PropertyElement[]
   }
+  schemaSources?: { schemaSource?: ExtraRowElement[] }
+  schemaPrefixes?: { schemaPrefix?: ExtraRowElement[] }
+  externalAnnotations?: { externalAnnotation?: ExtraRowElement[] }
 }
 
 export type HedSchemaXMLObject = {
