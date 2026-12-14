@@ -248,12 +248,12 @@ export default class ParsedHedTag extends ParsedHedSubstring {
    * @returns The unit classes to search, in schema order.
    */
   private _expandUnitClasses(unitClasses: SchemaUnitClass[]): SchemaUnitClass[] {
-    if (!unitClasses.some((unitClass) => unitClass.name === 'anyUnits')) {
+    if (!unitClasses.some((unitClass) => unitClass.name.toLowerCase() === 'anyunits')) {
       return unitClasses
     }
-    const expanded = unitClasses.filter((unitClass) => unitClass.name !== 'anyUnits')
+    const expanded = unitClasses.filter((unitClass) => unitClass.name.toLowerCase() !== 'anyunits')
     for (const unitClass of this.schema.entries.unitClasses.values()) {
-      if (unitClass.name !== 'anyUnits' && !expanded.includes(unitClass)) {
+      if (unitClass.name.toLowerCase() !== 'anyunits' && !expanded.includes(unitClass)) {
         expanded.push(unitClass)
       }
     }
@@ -287,7 +287,7 @@ export default class ParsedHedTag extends ParsedHedSubstring {
       return null
     }
     if (this._units === null) {
-      const acceptsAnyUnits = takesValueTag.unitClasses.some((unitClass) => unitClass.name === 'anyUnits')
+      const acceptsAnyUnits = takesValueTag.unitClasses.some((unitClass) => unitClass.name.toLowerCase() === 'anyunits')
       return acceptsAnyUnits ? null : value
     }
     const factor = this._unit?.conversionFactor(this._units) ?? null

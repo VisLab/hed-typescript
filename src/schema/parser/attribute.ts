@@ -13,9 +13,17 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
   private readonly properties: SchemaEntryManager<SchemaProperty>
 
   /**
-   * The names of the standard schema's attributes: those declared without inLibrary by a standard or merged file.
+   * The lower-cased names of the standard schema's attributes: those declared without inLibrary by a standard or
+   * merged file.
    */
   private readonly standardNames = new Set<string>()
+
+  /**
+   * Schema attribute names are case-insensitive (HED specification 3.1.5).
+   */
+  protected override get caseInsensitiveNames(): boolean {
+    return true
+  }
 
   /**
    * Constructor.
@@ -39,18 +47,18 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
     for (const definition of getDefinitionElements(schemaXml.HED, 'schemaAttribute')) {
       const attributeName = getElementName(definition)
       // A name listed twice in one schema is a compliance error of that schema, which loads anyway (specification
-      // 3.1.2.4); the first declaration is kept.
-      if (namesHere.has(attributeName)) {
+      // 3.1.2.4); the first declaration is kept. Schema attribute names are case-insensitive (specification 3.1.5).
+      if (namesHere.has(attributeName.toLowerCase())) {
         continue
       }
-      namesHere.add(attributeName)
-      if (unmerged && this.standardNames.has(attributeName)) {
+      namesHere.add(attributeName.toLowerCase())
+      if (unmerged && this.standardNames.has(attributeName.toLowerCase())) {
         // An unmerged partnered library MUST NOT use a name of its standard partner (specification 7.4.1); such a
         // library cannot be loaded (specification 3.1.2.4).
         IssueError.generateAndThrow('lazyPartneredSchemaOverloadsStandardEntry', { entryName: attributeName })
       }
       if (!unmerged && !(definition.property ?? []).some((element) => getElementName(element) === 'inLibrary')) {
-        this.standardNames.add(attributeName)
+        this.standardNames.add(attributeName.toLowerCase())
       }
       const attributeDescription = getElementDescription(definition)
       const propertyElements = definition.property ?? []

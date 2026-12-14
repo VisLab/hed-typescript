@@ -10,12 +10,27 @@ export default class SchemaEntryManager<T extends SchemaEntry> {
   private readonly _definitions: Map<string, T>
 
   /**
+   * The definitions by lower-cased name, when names are case-insensitive; otherwise null.
+   */
+  private readonly _caseFoldedDefinitions: Map<string, T> | null
+
+  /**
    * Constructor.
    *
-   * @param definitions - A map of schema entry definitions.
+   * @param definitions - A map of schema entry definitions, keyed by the defined spelling.
+   * @param caseInsensitive - Whether names are looked up without regard to case (HED specification 3.1.5).
    */
-  constructor(definitions: Map<string, T>) {
+  constructor(definitions: Map<string, T>, caseInsensitive: boolean = false) {
     this._definitions = definitions
+    this._caseFoldedDefinitions = null
+    if (caseInsensitive) {
+      this._caseFoldedDefinitions = new Map<string, T>()
+      for (const [name, entry] of definitions) {
+        if (!this._caseFoldedDefinitions.has(name.toLowerCase())) {
+          this._caseFoldedDefinitions.set(name.toLowerCase(), entry)
+        }
+      }
+    }
   }
 
   /**
@@ -53,7 +68,7 @@ export default class SchemaEntryManager<T extends SchemaEntry> {
    * @return Whether the entry exists.
    */
   public hasEntry(name: string): boolean {
-    return this._definitions.has(name)
+    return this.getEntry(name) !== undefined
   }
 
   /**
@@ -63,7 +78,7 @@ export default class SchemaEntryManager<T extends SchemaEntry> {
    * @returns The entry with that name.
    */
   public getEntry(name: string): T | undefined {
-    return this._definitions.get(name)
+    return this._definitions.get(name) ?? this._caseFoldedDefinitions?.get(name.toLowerCase())
   }
 
   /**

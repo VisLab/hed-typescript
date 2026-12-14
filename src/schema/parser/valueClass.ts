@@ -9,6 +9,13 @@ import type SchemaAttribute from '../entries/attribute'
 import SchemaValueClass from '../entries/valueClass'
 
 export default class ValueClassParser extends SchemaDefinitionEntryParser<SchemaValueClass> {
+  /**
+   * Value class names are case-insensitive (HED specification 3.1.5).
+   */
+  protected override get caseInsensitiveNames(): boolean {
+    return true
+  }
+
   public constructor(xmlCollection: HedSchemaXMLCollection, attributes: SchemaEntryManager<SchemaAttribute>) {
     super(xmlCollection, attributes)
   }

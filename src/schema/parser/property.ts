@@ -18,6 +18,13 @@ export default class PropertyParser extends SchemaEntryParser<SchemaProperty> {
   }
 
   /**
+   * Schema property names are case-insensitive (HED specification 3.1.5).
+   */
+  protected override get caseInsensitiveNames(): boolean {
+    return true
+  }
+
+  /**
    * Parse properties in a specific schema.
    *
    * @param schemaXml - The XML for a specific schema.
@@ -27,11 +34,11 @@ export default class PropertyParser extends SchemaEntryParser<SchemaProperty> {
     for (const definition of getDefinitionElements(schemaXml.HED, 'property')) {
       const propertyName = getElementName(definition)
       // A name listed twice in one schema is a compliance error of that schema, which loads anyway (specification
-      // 3.1.2.4); the first declaration is kept.
-      if (namesHere.has(propertyName)) {
+      // 3.1.2.4); the first declaration is kept. Property names are case-insensitive (specification 3.1.5).
+      if (namesHere.has(propertyName.toLowerCase())) {
         continue
       }
-      namesHere.add(propertyName)
+      namesHere.add(propertyName.toLowerCase())
       const propertyDescription = getElementDescription(definition)
       this.addEntry(propertyName, new SchemaProperty(propertyName, propertyDescription))
     }
