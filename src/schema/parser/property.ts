@@ -40,8 +40,13 @@ export default class PropertyParser extends SchemaEntryParser<SchemaProperty> {
       }
       namesHere.add(propertyName.toLowerCase())
       const propertyDescription = getElementDescription(definition)
-      this.addEntry(propertyName, new SchemaProperty(propertyName, propertyDescription))
+      const entryName = this._preferredName(propertyName)
+      this.addEntry(entryName, new SchemaProperty(entryName, propertyDescription))
     }
+  }
+
+  protected override _definitionNames(schemaXml: HedSchemaXMLObject): string[] {
+    return getDefinitionElements(schemaXml.HED, 'property').map(getElementName)
   }
 
   /**

@@ -31,7 +31,9 @@ export default class SchemaAttribute extends SchemaEntry {
   constructor(name: string, description: string | undefined, properties: Set<SchemaProperty>, recursive: boolean) {
     super(name, description)
     this._properties = properties
-    this._recursive = recursive || SchemaAttribute.ALWAYS_RECURSIVE.has(name)
+    // Schema attribute names are case-insensitive (HED specification 3.1.5).
+    this._recursive =
+      recursive || [...SchemaAttribute.ALWAYS_RECURSIVE].some((always) => always.toLowerCase() === name.toLowerCase())
   }
 
   /**

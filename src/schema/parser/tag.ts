@@ -37,6 +37,18 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
   }
 
   /**
+   * Tag names are case-insensitive, and a tag written with different capitalization in two schemas takes the
+   * spelling of the first listed one (HED specification 3.1.2.4). The tags are keyed lower-cased by this parser.
+   */
+  protected override get keepsFirstListedSpelling(): boolean {
+    return true
+  }
+
+  protected override _definitionNames(schemaXml: HedSchemaXMLObject): string[] {
+    return [...this.getShortTags(this.getAllTags(schemaXml)).values()]
+  }
+
+  /**
    * Parse the schema's tags.
    */
   protected override _parseSchema(schemaXml: HedSchemaXMLObject): void {
@@ -415,6 +427,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
       const unitClasses = tagUnitClassDefinitions.get(name) ?? []
       const valueClasses = tagValueClassDefinitions.get(name) ?? []
       const parentTagName = parentMap.get(lc(name))
+      const entryName = this._preferredName(name)
       // A tag hangs under the parent an earlier schema of the group declared, which mergeSchemaEntries keeps over this
       // schema's equivalent copy. A "#" child keeps this schema's copy: under a kept parent it is either a duplicate,
       // compared as part of its parent in addEntry, or a new value child, which is rejected below.
@@ -437,7 +450,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
         this.schemaTags.set(
           lc(name),
           new SchemaValueTag(
-            name,
+            entryName,
             description,
             parentTag,
             booleanAttributes,
@@ -449,7 +462,15 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
       } else {
         this.schemaTags.set(
           lc(name),
-          new SchemaTag(name, description, parentTag, booleanAttributes, valueAttributes, unitClasses, valueClasses),
+          new SchemaTag(
+            entryName,
+            description,
+            parentTag,
+            booleanAttributes,
+            valueAttributes,
+            unitClasses,
+            valueClasses,
+          ),
         )
       }
     }

@@ -50,10 +50,11 @@ function rowFields(row: ExtraRowElement): Map<string, string> {
  * Whether a row of an extra section carries the inLibrary attribute.
  *
  * @param row - The XML element of the row.
- * @returns Whether the row has the inLibrary attribute.
+ * @returns Whether the row has the inLibrary attribute. Schema attribute names are case-insensitive (HED specification
+ *     3.1.5).
  */
 function hasInLibrary(row: ExtraRowElement): boolean {
-  return (row.attribute ?? []).some((attribute) => attribute.name?._ === 'inLibrary')
+  return (row.attribute ?? []).some((attribute) => String(attribute.name?._ ?? '').toLowerCase() === 'inlibrary')
 }
 
 /**
@@ -62,7 +63,9 @@ function hasInLibrary(row: ExtraRowElement): boolean {
  * A row is identified by its key; rows with the same key and the same contents are kept once, and the inLibrary mark
  * is not compared. Rows with the same key and other contents fail the load (HED specification 3.1.2.4, Appendix B
  * SCHEMA_LOAD_FAILED e). Only the rows a library contributes are compared: every row of an unmerged file, and the
- * rows with the inLibrary attribute of a merged file. A partner's rows are not compared.
+ * rows with the inLibrary attribute of a merged file. A partner's rows are not compared. A key repeated within one
+ * schema is a compliance error of that schema, which loads anyway (HED specification 3.1.2.4); only its first row
+ * is compared with the other schemas.
  *
  * @param schemaXmls - The XML data of the schemas of the merge group.
  * @throws {@link IssueError} If two libraries have a row with the same key and different contents.
@@ -81,6 +84,7 @@ export default function checkExtraRowConflicts(schemaXmls: Iterable<HedSchemaXML
       const sectionElement = schemaXml.HED[section] as Record<string, ExtraRowElement[] | undefined> | undefined
       const rows = sectionElement?.[rowName] ?? []
       const earlierRows = seen.get(name)!
+      const keysHere = new Set<string>()
       for (const row of rows) {
         if (!unmerged && !hasInLibrary(row)) {
           continue
@@ -88,6 +92,10 @@ export default function checkExtraRowConflicts(schemaXmls: Iterable<HedSchemaXML
         const fields = rowFields(row)
         const keyValues = keyFields.map((field) => fields.get(field) ?? '')
         const key = JSON.stringify(keyValues)
+        if (keysHere.has(key)) {
+          continue
+        }
+        keysHere.add(key)
         const earlier = earlierRows.get(key)
         if (earlier === undefined) {
           earlierRows.set(key, { library, fields })

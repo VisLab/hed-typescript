@@ -126,15 +126,20 @@ export default abstract class AbstractHedSchemaLoader {
     const standardSchema = standardSchemas?.[0]
 
     let baseSchemaXml = standardSchema ?? mergedLibrarySchemas.shift()
+    // The schemas in the order of the version specification, which decides the spelling of a name written with
+    // different capitalization (specification 3.1.2.4); a partner the loader adds comes first.
+    let listedSchemaXmls = xmlData
 
     if (baseSchemaXml === undefined) {
       baseSchemaXml = await this.loadSchema(new SchemaSpec(prefix, standardVersion))
+      listedSchemaXmls = [baseSchemaXml, ...xmlData]
     }
     const schemaXmls = new HedSchemaXMLCollection(
       baseSchemaXml,
       standardVersion,
       mergedLibrarySchemas,
       unmergedLibrarySchemas,
+      listedSchemaXmls,
     )
 
     checkExtraRowConflicts(schemaXmls)

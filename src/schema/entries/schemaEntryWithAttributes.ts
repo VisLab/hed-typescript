@@ -21,6 +21,20 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
   private static readonly CASE_INSENSITIVE_VALUE_ATTRIBUTES: Set<string> = new Set(['unitClass', 'valueClass'])
 
   /**
+   * The lower-cased names in IGNORED_ATTRIBUTES.
+   */
+  private static readonly IGNORED_FOLDED: Set<string> = new Set(
+    [...SchemaEntryWithAttributes.IGNORED_ATTRIBUTES].map((name) => name.toLowerCase()),
+  )
+
+  /**
+   * The lower-cased names in CASE_INSENSITIVE_VALUE_ATTRIBUTES.
+   */
+  private static readonly CASE_INSENSITIVE_VALUE_FOLDED: Set<string> = new Set(
+    [...SchemaEntryWithAttributes.CASE_INSENSITIVE_VALUE_ATTRIBUTES].map((name) => name.toLowerCase()),
+  )
+
+  /**
    * The set of boolean attributes this schema entry has.
    */
   readonly booleanAttributes: Set<SchemaAttribute>
@@ -40,6 +54,16 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
    */
   readonly valueAttributeNames: Map<string, string[]>
 
+  /**
+   * The boolean attribute names, lower-cased: schema attribute names are case-insensitive (HED specification 3.1.5).
+   */
+  private readonly _foldedBooleanAttributeNames: Set<string>
+
+  /**
+   * The value attributes by lower-cased name.
+   */
+  private readonly _foldedValueAttributeNames: Map<string, string[]>
+
   constructor(
     name: string,
     description: string | undefined,
@@ -57,6 +81,10 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
     for (const [attributeName, value] of this.valueAttributes) {
       this.valueAttributeNames.set(attributeName.name, value)
     }
+    this._foldedBooleanAttributeNames = new Set([...this.booleanAttributeNames].map((name) => name.toLowerCase()))
+    this._foldedValueAttributeNames = new Map(
+      [...this.valueAttributeNames].map(([name, value]) => [name.toLowerCase(), value]),
+    )
   }
 
   /**
@@ -78,11 +106,12 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
     if (!super.equivalent(other)) {
       return false
     }
-    if (this.booleanAttributeNames.symmetricDifference(other.booleanAttributeNames).size > 0) {
+    if (this._foldedBooleanAttributeNames.symmetricDifference(other._foldedBooleanAttributeNames).size > 0) {
       return false
     }
+    // Attribute names are compared lower-cased (HED specification 3.1.5).
     const compared = (entry: SchemaEntryWithAttributes): [string, string[]][] =>
-      [...entry.valueAttributeNames].filter(([name]) => !SchemaEntryWithAttributes.IGNORED_ATTRIBUTES.has(name))
+      [...entry._foldedValueAttributeNames].filter(([name]) => !SchemaEntryWithAttributes.IGNORED_FOLDED.has(name))
     const ours = compared(this)
     const theirs = new Map(compared(other))
     if (ours.length !== theirs.size) {
@@ -91,7 +120,7 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
     // The values of unitClass and valueClass are unit class and value class names, which are case-insensitive (HED
     // specification 3.1.5).
     const foldCase = (name: string, values: string[]): string[] =>
-      SchemaEntryWithAttributes.CASE_INSENSITIVE_VALUE_ATTRIBUTES.has(name)
+      SchemaEntryWithAttributes.CASE_INSENSITIVE_VALUE_FOLDED.has(name)
         ? values.map((value) => String(value).toLowerCase())
         : values
     return ours.every(
@@ -119,34 +148,36 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
   }
 
   /**
-   * Whether this schema entry has this attribute (by name).
+   * Whether this schema entry has this attribute (by name, without regard to case).
    *
    * @param attributeName - The attribute to check for.
    * @returns Whether this schema entry has this attribute.
    */
   public hasAttribute(attributeName: string): boolean {
-    return this.booleanAttributeNames.has(attributeName) || this.valueAttributeNames.has(attributeName)
+    const folded = attributeName.toLowerCase()
+    return this._foldedBooleanAttributeNames.has(folded) || this._foldedValueAttributeNames.has(folded)
   }
 
   /**
-   * Whether this schema entry has this boolean attribute (by name).
+   * Whether this schema entry has this boolean attribute (by name, without regard to case).
    *
    * @param attributeName - The attribute to check for.
    * @returns Whether this schema entry has this attribute.
    */
   public override hasBooleanAttribute(attributeName: string): boolean {
-    return this.booleanAttributeNames.has(attributeName)
+    return this._foldedBooleanAttributeNames.has(attributeName.toLowerCase())
   }
 
   /**
-   * Retrieve a single value of a value attribute (by name) on this schema entry, throwing an error if more than one value exists.
+   * Retrieve a single value of a value attribute (by name, without regard to case) on this schema entry, throwing an
+   * error if more than one value exists.
    *
    * @param attributeName - The attribute whose value should be returned.
    * @returns The value of the attribute.
    * @throws {IssueError} If the attribute has more than one value.
    */
   public getSingleAttributeValue(attributeName: string): string | undefined {
-    const attributeValues = this.valueAttributeNames.get(attributeName)
+    const attributeValues = this._foldedValueAttributeNames.get(attributeName.toLowerCase())
     if (attributeValues === undefined) {
       return undefined
     } else if (attributeValues.length > 1) {
@@ -158,12 +189,12 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
   }
 
   /**
-   * Retrieve all values of a value attribute (by name) on this schema entry.
+   * Retrieve all values of a value attribute (by name, without regard to case) on this schema entry.
    *
    * @param attributeName - The attribute whose value should be returned.
    * @returns The values of the attribute.
    */
   public getAttributeValues(attributeName: string): string[] | undefined {
-    return this.valueAttributeNames.get(attributeName)
+    return this._foldedValueAttributeNames.get(attributeName.toLowerCase())
   }
 }

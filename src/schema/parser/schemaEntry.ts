@@ -74,6 +74,12 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
   private readonly _storedNames: Map<string, string>
 
   /**
+   * The spelling of each lower-cased name in the first schema of the version specification that declares it, when the
+   * entry type keeps the first listed spelling.
+   */
+  private readonly _preferredSpellings: Map<string, string>
+
+  /**
    * Constructor.
    *
    * @param xmlCollection - A collection of XML data for a given prefix.
@@ -82,6 +88,7 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
     this.xmlCollection = xmlCollection
     this.entryTypeMap = new Map<string, T>()
     this._storedNames = new Map<string, string>()
+    this._preferredSpellings = new Map<string, string>()
   }
 
   /**
@@ -93,6 +100,57 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
    */
   protected get caseInsensitiveNames(): boolean {
     return false
+  }
+
+  /**
+   * Whether a name written with different capitalization in two schemas takes the spelling of the first listed
+   * schema: for every case-insensitive entry type, including tags, whose parser keys them itself.
+   */
+  protected get keepsFirstListedSpelling(): boolean {
+    return this.caseInsensitiveNames
+  }
+
+  /**
+   * The name under which a new entry of this name is built.
+   *
+   * @remarks
+   * A name written with different capitalization in two schemas of a merge group takes the spelling of the first
+   * schema in the version specification that declares it (HED specification 3.1.2.4). The schemas are parsed in
+   * another order (the base schema, then the merged and then the unmerged libraries), so the spellings are collected
+   * from the listed order before parsing.
+   *
+   * @param name - The name as written.
+   * @returns The name to build the entry with.
+   */
+  protected _preferredName(name: string): string {
+    return this._preferredSpellings.get(name.toLowerCase()) ?? name
+  }
+
+  /**
+   * Collect the spelling of each case-insensitive name from the schemas in the order of the version specification.
+   */
+  private _collectPreferredSpellings(): void {
+    if (!this.keepsFirstListedSpelling) {
+      return
+    }
+    for (const schemaXml of this.xmlCollection.listedSchemas) {
+      for (const name of this._definitionNames(schemaXml)) {
+        if (!this._preferredSpellings.has(name.toLowerCase())) {
+          this._preferredSpellings.set(name.toLowerCase(), name)
+        }
+      }
+    }
+  }
+
+  /**
+   * The names of the definitions of this entry type in one schema.
+   *
+   * @param schemaXml - The XML for a specific schema.
+   * @returns The names as written.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected _definitionNames(schemaXml: HedSchemaXMLObject): string[] {
+    return []
   }
 
   /**
@@ -120,6 +178,7 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
    * @internal
    */
   public parse(): SchemaEntryManager<T> {
+    this._collectPreferredSpellings()
     this._preprocessSchemas(this.xmlCollection)
     for (const schema of this.xmlCollection) {
       this._parseSchema(schema)
@@ -299,8 +358,13 @@ export abstract class SchemaDefinitionEntryParser<
         }
         IssueError.generateAndThrow('lazyPartneredSchemaOverloadsStandardEntry', { entryName: name })
       }
-      this.addEntry(name, this._buildEntry(name, description, booleanAttributes, valueAttributes))
+      const entryName = this._preferredName(name)
+      this.addEntry(entryName, this._buildEntry(entryName, description, booleanAttributes, valueAttributes))
     }
+  }
+
+  protected override _definitionNames(schemaXml: HedSchemaXMLObject): string[] {
+    return this._getDefinitions(schemaXml).map(getElementName)
   }
 
   /**

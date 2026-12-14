@@ -42,17 +42,25 @@ export class HedSchemaXMLCollection {
   public readonly mergedSchemas: HedSchemaXMLObject[]
   public readonly unmergedSchemas: HedSchemaXMLObject[]
   public readonly standardVersion: string
+  /**
+   * The schemas in the order of the version specification, after the standard partner when the loader added it. A
+   * name written with different capitalization in two schemas takes the spelling of the first of them in this order
+   * (HED specification 3.1.2.4), whatever the parse order.
+   */
+  public readonly listedSchemas: HedSchemaXMLObject[]
 
   constructor(
     baseSchema: HedSchemaXMLObject,
     standardVersion?: string,
     mergedSchemas?: HedSchemaXMLObject[],
     unmergedSchemas?: HedSchemaXMLObject[],
+    listedSchemas?: HedSchemaXMLObject[],
   ) {
     this.baseSchema = baseSchema
     this.standardVersion = standardVersion ?? ''
     this.mergedSchemas = mergedSchemas ?? []
     this.unmergedSchemas = unmergedSchemas ?? []
+    this.listedSchemas = listedSchemas ?? [...this]
   }
 
   public *[Symbol.iterator](): Generator<HedSchemaXMLObject> {

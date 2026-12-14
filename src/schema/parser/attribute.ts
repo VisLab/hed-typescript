@@ -57,7 +57,10 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
         // library cannot be loaded (specification 3.1.2.4).
         IssueError.generateAndThrow('lazyPartneredSchemaOverloadsStandardEntry', { entryName: attributeName })
       }
-      if (!unmerged && !(definition.property ?? []).some((element) => getElementName(element) === 'inLibrary')) {
+      if (
+        !unmerged &&
+        !(definition.property ?? []).some((element) => getElementName(element).toLowerCase() === 'inlibrary')
+      ) {
         this.standardNames.add(attributeName.toLowerCase())
       }
       const attributeDescription = getElementDescription(definition)
@@ -66,11 +69,13 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
         .map((element) => this.properties.getEntry(getElementName(element)))
         .filter((property) => property !== undefined)
       const isRecursive = this._determineAttributeRecursion(properties)
-      this.addEntry(
-        attributeName,
-        new SchemaAttribute(attributeName, attributeDescription, new Set(properties), isRecursive),
-      )
+      const entryName = this._preferredName(attributeName)
+      this.addEntry(entryName, new SchemaAttribute(entryName, attributeDescription, new Set(properties), isRecursive))
     }
+  }
+
+  protected override _definitionNames(schemaXml: HedSchemaXMLObject): string[] {
+    return getDefinitionElements(schemaXml.HED, 'schemaAttribute').map(getElementName)
   }
 
   /**
