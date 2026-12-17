@@ -68,12 +68,12 @@ type MaybeWithAttributes = {
 /**
  * Whether an entry is an element of the standard schema partner: one without the inLibrary attribute.
  *
- * @param entry - A schema entry.
+ * @param entry - A schema entry, or undefined for none.
  * @returns Whether the entry has attributes and inLibrary is not among them.
  */
-export function isPartnerEntry(entry: SchemaEntry): boolean {
-  const withAttributes = entry as unknown as MaybeWithAttributes
-  return typeof withAttributes.hasAttribute === 'function' && !withAttributes.hasAttribute('inLibrary')
+export function isPartnerEntry(entry: SchemaEntry | undefined): boolean {
+  const withAttributes = entry as unknown as MaybeWithAttributes | undefined
+  return typeof withAttributes?.hasAttribute === 'function' && !withAttributes.hasAttribute('inLibrary')
 }
 
 /**
@@ -256,7 +256,41 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
       this._parseSchema(schema)
     }
     this._addCustomEntries()
+    this._orderContributors()
     return new SchemaEntryManager(this.entryTypeMap, this.caseInsensitiveNames)
+  }
+
+  /**
+   * Put the inLibrary values of every entry in the order of the version specification.
+   *
+   * @remarks
+   * The schemas are parsed in another order (the base schema, then the merged and then the unmerged libraries), so the
+   * libraries that contribute a shared element are first recorded in parse order.
+   */
+  protected _orderContributors(): void {
+    const listed = this.xmlCollection.listedSchemas
+      .map((schemaXml) => schemaXml.HED.$.library?.toLowerCase())
+      .filter((library): library is string => library !== undefined)
+    const rank = (library: string): number => {
+      const index = listed.indexOf(library)
+      return index === -1 ? listed.length : index
+    }
+    for (const entry of this._entriesWithContributors()) {
+      const values = (entry as unknown as MaybeWithAttributes).getAttributeValues?.('inLibrary')
+      if (values !== undefined && values.length > 1) {
+        // Sorted in place: the value array is shared by the entry's attribute maps.
+        values.sort((first, second) => rank(first) - rank(second))
+      }
+    }
+  }
+
+  /**
+   * The entries whose inLibrary values are put in listing order.
+   *
+   * @returns The parsed entries.
+   */
+  protected _entriesWithContributors(): Iterable<SchemaEntry> {
+    return this.entryTypeMap.values()
   }
 
   /**
@@ -397,17 +431,18 @@ export abstract class SchemaEntryWithAttributesParser<
    * Give the elements of an unmerged library schema the inLibrary attribute that its merged file carries.
    *
    * @remarks
-   * An unmerged file holds only its library's elements, except that it may name an element of an earlier schema of the
-   * group again to extend it (a partner unit class it adds units to); such an element keeps its declarer.
+   * An unmerged file holds only its library's elements, except that it may name an element of its standard schema
+   * partner again to extend it (a partner unit class it adds units to); such an element stays the partner's. An
+   * element that an earlier library declared is marked, so that this library is added to its contributors.
    *
    * @param schemaXml - The XML of the schema being parsed.
    * @param valueAttributeDefinitions - The value attributes by name, modified in place.
-   * @param isDeclared - Whether an earlier schema of the group declared the named element.
+   * @param isPartnerElement - Whether the named element is one of the standard schema partner's, parsed earlier.
    */
   protected _addInLibrary(
     schemaXml: HedSchemaXMLObject,
     valueAttributeDefinitions: Map<string, Map<SchemaAttribute, string[]>>,
-    isDeclared: (name: string) => boolean,
+    isPartnerElement: (name: string) => boolean,
   ): void {
     const library = schemaXml.HED.$.library
     const inLibrary = this.attributes.getEntry('inLibrary')
@@ -415,7 +450,7 @@ export abstract class SchemaEntryWithAttributesParser<
       return
     }
     for (const [name, valueAttributes] of valueAttributeDefinitions) {
-      if (!isDeclared(name) && !valueAttributes.has(inLibrary)) {
+      if (!isPartnerElement(name) && !valueAttributes.has(inLibrary)) {
         valueAttributes.set(inLibrary, [library.toLowerCase()])
       }
     }
@@ -428,7 +463,9 @@ export abstract class SchemaDefinitionEntryParser<
   protected override _parseSchema(schemaXml: HedSchemaXMLObject): void {
     const definitions = this._getDefinitions(schemaXml)
     const [booleanAttributeDefinitions, valueAttributeDefinitions, descriptions] = this._parseDefinitions(definitions)
-    this._addInLibrary(schemaXml, valueAttributeDefinitions, (name) => this.entryTypeMap.has(this._storedName(name)))
+    this._addInLibrary(schemaXml, valueAttributeDefinitions, (name) =>
+      isPartnerEntry(this.entryTypeMap.get(this._storedName(name))),
+    )
     for (const [name, valueAttributes] of valueAttributeDefinitions) {
       const booleanAttributes = booleanAttributeDefinitions.get(name) ?? new Set<SchemaAttribute>()
       const description = descriptions.get(name)

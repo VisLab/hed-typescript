@@ -1,11 +1,12 @@
 import { getElementName, type HedSchemaXMLCollection, type DefinitionElement, HedSchemaXMLObject } from '../xmlType'
-import { getDefinitionElements, SchemaDefinitionEntryParser } from './schemaEntry'
+import { addContributors, getDefinitionElements, isPartnerEntry, SchemaDefinitionEntryParser } from './schemaEntry'
 
 import type SchemaUnitModifier from '../entries/unitModifier'
 import type SchemaAttribute from '../entries/attribute'
 import type SchemaEntryManager from '../entries/schemaEntryManager'
 import SchemaUnitClass from '../entries/unitClass'
 import SchemaUnit from '../entries/unit'
+import type SchemaEntry from '../entries/schemaEntry'
 import { UNIT_CLASS_NAMES } from '../knownNames'
 
 import { IssueError } from '../../issues/issues'
@@ -100,7 +101,9 @@ export default class UnitClassParser extends SchemaDefinitionEntryParser<SchemaU
       }
       const [unitBooleanAttributeDefinitions, unitValueAttributeDefinitions, unitValueDescriptions] =
         this._parseAttributeElements(element.unit, getElementName)
-      this._addInLibrary(schemaXml, unitValueAttributeDefinitions, (name) => this.unitClassUnits.has(name))
+      this._addInLibrary(schemaXml, unitValueAttributeDefinitions, (name) =>
+        isPartnerEntry(this.unitClassUnits.get(name)),
+      )
       for (const [name, valueAttributes] of unitValueAttributeDefinitions) {
         const booleanAttributes = unitBooleanAttributeDefinitions.get(name) ?? new Set<SchemaAttribute>()
         const description = unitValueDescriptions.get(name)
@@ -147,16 +150,37 @@ export default class UnitClassParser extends SchemaDefinitionEntryParser<SchemaU
   /**
    * Add a new unit while checking for duplicates.
    *
+   * @remarks
+   * As for other elements, two copies of a unit of the standard schema partner are not compared (the first is kept),
+   * and a unit that several libraries declare equivalently names each of them in inLibrary.
+   *
    * @param newUnitName - The unit name.
    * @param newUnit - The new unit object to add.
    */
   private addUnit(newUnitName: string, newUnit: SchemaUnit): void {
-    if (this.unitClassUnits.has(newUnitName)) {
-      if (!newUnit.equivalent(this.unitClassUnits.get(newUnitName))) {
+    const existingUnit = this.unitClassUnits.get(newUnitName)
+    if (existingUnit !== undefined) {
+      if (isPartnerEntry(newUnit) && isPartnerEntry(existingUnit)) {
+        return
+      }
+      if (!newUnit.equivalent(existingUnit)) {
         IssueError.generateAndThrow('lazyPartneredSchemasShareEntry', { entryName: newUnitName })
       }
+      addContributors(existingUnit, newUnit)
     } else {
       this.unitClassUnits.set(newUnitName, newUnit)
+    }
+  }
+
+  /**
+   * The unit classes and their units.
+   *
+   * @returns The parsed unit classes and units.
+   */
+  protected override *_entriesWithContributors(): Iterable<SchemaEntry> {
+    yield* this.entryTypeMap.values()
+    for (const units of this.unitClassesUnits.values()) {
+      yield* units.values()
     }
   }
 }

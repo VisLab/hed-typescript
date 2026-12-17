@@ -66,6 +66,11 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
         !unmerged &&
         !(definition.property ?? []).some((element) => getElementName(element).toLowerCase() === 'inlibrary')
       ) {
+        if (this.standardNames.has(attributeName.toLowerCase())) {
+          // Another copy of an attribute of the standard schema partner, in a merged library file: the first is kept
+          // and they are not compared, since loading does not check that the copy is unchanged.
+          continue
+        }
         this.standardNames.add(attributeName.toLowerCase())
       }
       const attributeDescription = getElementDescription(definition)
