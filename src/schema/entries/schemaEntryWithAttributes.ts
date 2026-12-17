@@ -145,6 +145,46 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
   }
 
   /**
+   * Whether the values of a schema attribute are names of case-insensitive elements (tags, unit classes, value
+   * classes).
+   *
+   * @param attribute - The schema attribute.
+   * @returns Whether the attribute is listed in CASE_INSENSITIVE_VALUE_ATTRIBUTES or its definition has a range
+   *   property naming tags, unit classes or value classes.
+   */
+  public static valuesNameElements(attribute: SchemaAttribute): boolean {
+    return (
+      SchemaEntryWithAttributes.CASE_INSENSITIVE_VALUE_FOLDED.has(attribute.name.toLowerCase()) ||
+      [...attribute.properties].some((property) => SchemaEntryWithAttributes.NAME_RANGE_PROPERTIES.has(property.name))
+    )
+  }
+
+  /**
+   * Add the values of another declaration of an attribute to those already collected, leaving out any value
+   * already there.
+   *
+   * @remarks
+   * The values of an attribute that names elements are compared without regard to case. The values within one
+   * declaration are kept as written.
+   *
+   * @param attribute - The schema attribute.
+   * @param existing - The values already collected.
+   * @param added - The values of the other declaration.
+   * @returns The combined values.
+   */
+  public static appendValues(
+    attribute: SchemaAttribute,
+    existing: readonly string[],
+    added: readonly string[],
+  ): string[] {
+    const fold = SchemaEntryWithAttributes.valuesNameElements(attribute)
+      ? (value: string): string => String(value).toLowerCase()
+      : (value: string): string => String(value)
+    const present = new Set(existing.map(fold))
+    return [...existing, ...added.filter((value) => !present.has(fold(value)))]
+  }
+
+  /**
    * Determine whether the values of one of this entry's value attributes are names of case-insensitive elements.
    *
    * @param foldedName The lower-cased attribute name.

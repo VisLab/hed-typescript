@@ -3,6 +3,7 @@ import zip from 'lodash/zip'
 
 import { getElementName, type HedSchemaXMLCollection, type HedSchemaXMLObject, type NodeElement } from '../xmlType'
 import { SchemaEntryWithAttributesParser, addContributors } from './schemaEntry'
+import SchemaEntryWithAttributes from '../entries/schemaEntryWithAttributes'
 import { RESERVED_TAG_NAMES } from '../knownNames'
 import type SchemaEntryManager from '../entries/schemaEntryManager'
 
@@ -442,7 +443,12 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
         const parentKey = parentMap.get(key)
         const inherited = parentKey === undefined ? new Map<SchemaAttribute, string[]>() : valuesOf(parentKey)
         for (const attribute of attributes) {
-          const combined = [...new Set([...(own.get(attribute) ?? []), ...(inherited.get(attribute) ?? [])])]
+          // An inherited value already among the tag's own is not repeated, in any case for a name of an element.
+          const combined = SchemaEntryWithAttributes.appendValues(
+            attribute,
+            [...new Set(own.get(attribute) ?? [])],
+            inherited.get(attribute) ?? [],
+          )
           if (combined.length > 0) {
             values.set(attribute, combined)
           }

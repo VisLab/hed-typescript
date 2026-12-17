@@ -1,6 +1,6 @@
 import type SchemaEntry from '../entries/schemaEntry'
 import SchemaEntryManager from '../entries/schemaEntryManager'
-import type SchemaEntryWithAttributes from '../entries/schemaEntryWithAttributes'
+import SchemaEntryWithAttributes from '../entries/schemaEntryWithAttributes'
 import type SchemaAttribute from '../entries/attribute'
 import {
   getElementName,
@@ -420,8 +420,12 @@ export abstract class SchemaEntryWithAttributesParser<
       const values = tagAttribute.value.map((value) =>
         attribute.name === 'inLibrary' ? value._.toString().toLowerCase() : value._.toString(),
       )
-      // An element may hold several <attribute> elements of one name, in any case; their values are combined.
-      valueAttributes.set(attribute, [...(valueAttributes.get(attribute) ?? []), ...values])
+      // An element may hold several <attribute> elements of one name, in any case; their values are combined, and a
+      // value that an earlier element already gave is not repeated.
+      valueAttributes.set(
+        attribute,
+        SchemaEntryWithAttributes.appendValues(attribute, valueAttributes.get(attribute) ?? [], values),
+      )
     }
 
     return [booleanAttributes, valueAttributes]
