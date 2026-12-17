@@ -3,6 +3,7 @@ import { getDefinitionElements, SchemaEntryParser } from './schemaEntry'
 import type SchemaEntryManager from '../entries/schemaEntryManager'
 import type SchemaProperty from '../entries/property'
 import SchemaAttribute from '../entries/attribute'
+import { ATTRIBUTE_NAMES } from '../knownNames'
 
 import { IssueError } from '../../issues/issues'
 
@@ -23,6 +24,10 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
    */
   protected override get caseInsensitiveNames(): boolean {
     return true
+  }
+
+  protected override get codeSpellings(): readonly string[] {
+    return ATTRIBUTE_NAMES
   }
 
   /**

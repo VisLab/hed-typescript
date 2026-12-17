@@ -6,6 +6,7 @@ import type SchemaAttribute from '../entries/attribute'
 import type SchemaEntryManager from '../entries/schemaEntryManager'
 import SchemaUnitClass from '../entries/unitClass'
 import SchemaUnit from '../entries/unit'
+import { UNIT_CLASS_NAMES } from '../knownNames'
 
 import { IssueError } from '../../issues/issues'
 
@@ -26,6 +27,10 @@ export default class UnitClassParser extends SchemaDefinitionEntryParser<SchemaU
    */
   protected override get caseInsensitiveNames(): boolean {
     return true
+  }
+
+  protected override get codeSpellings(): readonly string[] {
+    return UNIT_CLASS_NAMES
   }
 
   public constructor(

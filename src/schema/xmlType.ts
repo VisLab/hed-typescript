@@ -48,6 +48,12 @@ export class HedSchemaXMLCollection {
    * (HED specification 3.1.2.4), whatever the parse order.
    */
   public readonly listedSchemas: HedSchemaXMLObject[]
+  /**
+   * The XML data of the standard schema partner, which gives the spelling of the standard tags: the listed or loaded
+   * standard schema, else the bundled partner of a merged library file, else undefined.
+   * Defaults to the base schema when it is a standard schema.
+   */
+  public readonly standardSchema: HedSchemaXMLObject | undefined
 
   constructor(
     baseSchema: HedSchemaXMLObject,
@@ -55,12 +61,14 @@ export class HedSchemaXMLCollection {
     mergedSchemas?: HedSchemaXMLObject[],
     unmergedSchemas?: HedSchemaXMLObject[],
     listedSchemas?: HedSchemaXMLObject[],
+    standardSchema?: HedSchemaXMLObject,
   ) {
     this.baseSchema = baseSchema
     this.standardVersion = standardVersion ?? ''
     this.mergedSchemas = mergedSchemas ?? []
     this.unmergedSchemas = unmergedSchemas ?? []
     this.listedSchemas = listedSchemas ?? [...this]
+    this.standardSchema = standardSchema ?? (baseSchema?.HED?.$?.library === undefined ? baseSchema : undefined)
   }
 
   public *[Symbol.iterator](): Generator<HedSchemaXMLObject> {

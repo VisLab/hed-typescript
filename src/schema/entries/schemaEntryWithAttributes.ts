@@ -15,10 +15,17 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
   ])
 
   /**
-   * Value attributes whose values are names of case-insensitive schema elements (unit classes and value classes,
-   * HED specification 3.1.5), so they are compared without regard to case.
+   * Value attributes whose values are names of case-insensitive schema elements (tags, unit classes and value
+   * classes), so they are compared without regard to case. Any other attribute whose
+   * definition has tagRange, unitClassRange or valueClassRange is compared the same way.
    */
-  private static readonly CASE_INSENSITIVE_VALUE_ATTRIBUTES: Set<string> = new Set(['unitClass', 'valueClass'])
+  private static readonly CASE_INSENSITIVE_VALUE_ATTRIBUTES: Set<string> = new Set([
+    'unitClass',
+    'valueClass',
+    'relatedTag',
+    'suggestedTag',
+    'rooted',
+  ])
 
   /**
    * The lower-cased names in IGNORED_ATTRIBUTES.
@@ -26,6 +33,15 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
   private static readonly IGNORED_FOLDED: Set<string> = new Set(
     [...SchemaEntryWithAttributes.IGNORED_ATTRIBUTES].map((name) => name.toLowerCase()),
   )
+
+  /**
+   * Schema properties saying that the values of an attribute are tag, unit class or value class names.
+   */
+  private static readonly NAME_RANGE_PROPERTIES: Set<string> = new Set([
+    'tagRange',
+    'unitClassRange',
+    'valueClassRange',
+  ])
 
   /**
    * The lower-cased names in CASE_INSENSITIVE_VALUE_ATTRIBUTES.
@@ -117,17 +133,36 @@ export default class SchemaEntryWithAttributes extends SchemaEntry {
     if (ours.length !== theirs.size) {
       return false
     }
-    // The values of unitClass and valueClass are unit class and value class names, which are case-insensitive (HED
-    // specification 3.1.5).
+    // The values of attributes such as relatedTag, unitClass and valueClass are tag, unit class and value class
+    // names, which are case-insensitive.
     const foldCase = (name: string, values: string[]): string[] =>
-      SchemaEntryWithAttributes.CASE_INSENSITIVE_VALUE_FOLDED.has(name)
-        ? values.map((value) => String(value).toLowerCase())
-        : values
+      this.namesElements(name) ? values.map((value) => String(value).toLowerCase()) : values
     return ours.every(
       ([name, values]) =>
         theirs.has(name) &&
         SchemaEntryWithAttributes.sameValues(foldCase(name, theirs.get(name)!), foldCase(name, values)),
     )
+  }
+
+  /**
+   * Determine whether the values of one of this entry's value attributes are names of case-insensitive elements.
+   *
+   * @param foldedName The lower-cased attribute name.
+   * @returns Whether the attribute is listed in CASE_INSENSITIVE_VALUE_ATTRIBUTES or its definition has a range
+   *   property naming tags, unit classes or value classes.
+   */
+  private namesElements(foldedName: string): boolean {
+    if (SchemaEntryWithAttributes.CASE_INSENSITIVE_VALUE_FOLDED.has(foldedName)) {
+      return true
+    }
+    for (const attribute of this.valueAttributes.keys()) {
+      if (attribute.name.toLowerCase() === foldedName) {
+        return [...attribute.properties].some((property) =>
+          SchemaEntryWithAttributes.NAME_RANGE_PROPERTIES.has(property.name),
+        )
+      }
+    }
+    return false
   }
 
   /**

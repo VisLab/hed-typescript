@@ -59,7 +59,8 @@ export class SchemaSpec {
     if (!this.library) {
       return 'HED' + this.version
     } else {
-      return 'HED_' + this.library + '_' + this.version
+      // The library name in a version specification is case-insensitive; schema files are named in lowercase.
+      return 'HED_' + this.library.toLowerCase() + '_' + this.version
     }
   }
 
@@ -93,7 +94,11 @@ export class SchemaSpec {
     if (this.localPath && this.localPath === other.localPath) {
       return true
     }
-    return this.prefix === other.prefix && this.version === other.version && this.library === other.library
+    return (
+      this.prefix === other.prefix &&
+      this.version === other.version &&
+      this.library.toLowerCase() === other.library.toLowerCase()
+    )
   }
 
   /**
@@ -226,7 +231,7 @@ export class SchemasSpec {
     if (this._data.has(prefix)) {
       const existingPrefixSpecs = this._data.get(prefix) as SchemaSpec[]
       const sameName = (spec: SchemaSpec): boolean =>
-        !spec.localPath && !schemaSpec.localPath && spec.library === schemaSpec.library
+        !spec.localPath && !schemaSpec.localPath && spec.library.toLowerCase() === schemaSpec.library.toLowerCase()
       if (existingPrefixSpecs.some(sameName)) {
         const schema = schemaSpec.library ? `library "${schemaSpec.library}"` : 'the standard schema'
         IssueError.generateAndThrow('multipleVersionsOfSameLibrarySchema', { schema, prefix })

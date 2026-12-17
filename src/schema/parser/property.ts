@@ -2,6 +2,7 @@ import semver from 'semver'
 
 import { getDefinitionElements, SchemaEntryParser } from './schemaEntry'
 import SchemaProperty from '../entries/property'
+import { ATTRIBUTE_NAMES } from '../knownNames'
 import { getElementDescription, getElementName, type HedSchemaXMLCollection, type HedSchemaXMLObject } from '../xmlType'
 
 /**
@@ -22,6 +23,10 @@ export default class PropertyParser extends SchemaEntryParser<SchemaProperty> {
    */
   protected override get caseInsensitiveNames(): boolean {
     return true
+  }
+
+  protected override get codeSpellings(): readonly string[] {
+    return ATTRIBUTE_NAMES
   }
 
   /**
