@@ -11,12 +11,15 @@ import { FilePath } from '../bids/types/file'
 import { stripNameWhitespace } from '../utils/string'
 
 /**
- * The number in an onset cell, or NaN if the cell is not a number (`n/a`, empty, or invalid).
+ * The number in an onset cell, or NaN if the cell is not a number (`n/a`, empty, missing, or invalid).
  *
- * @param onset - The onset cell as written.
+ * @param onset - The onset cell as written; a cell missing from a sparse column of Map input is undefined.
  * @returns The onset as a number, or NaN.
  */
-export function onsetValue(onset: string): number {
+export function onsetValue(onset: string | undefined): number {
+  if (typeof onset !== 'string') {
+    return NaN
+  }
   const text = stripNameWhitespace(onset)
   return text === '' ? NaN : Number(text)
 }
