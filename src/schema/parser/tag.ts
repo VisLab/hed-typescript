@@ -2,7 +2,7 @@ import flattenDeep from 'lodash/flattenDeep'
 import zip from 'lodash/zip'
 
 import { getElementName, type HedSchemaXMLCollection, type HedSchemaXMLObject, type NodeElement } from '../xmlType'
-import { SchemaEntryWithAttributesParser, addContributors } from './schemaEntry'
+import { SchemaEntryWithAttributesParser, addContributors, isPartnerEntry } from './schemaEntry'
 import SchemaEntryWithAttributes from '../entries/schemaEntryWithAttributes'
 import { RESERVED_TAG_NAMES } from '../knownNames'
 import type SchemaEntryManager from '../entries/schemaEntryManager'
@@ -509,6 +509,13 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
           continue
         }
         if (this.entryTypeMap.has(parentTagName!) && !this.entryTypeMap.has(lc(name))) {
+          // A "#" child that a merged library file's copy of the partner adds to a partner tag an earlier schema
+          // declared without one is part of that copy: the first copy is kept and they are not compared, as in
+          // addEntry. A "#" child that a library adds as its own is rejected.
+          const marked = [...valueAttributes.keys()].some((attribute) => attribute.name === 'inLibrary')
+          if (!marked && isPartnerEntry(this.entryTypeMap.get(parentTagName!))) {
+            continue
+          }
           IssueError.generateAndThrow('lazyPartneredSchemasShareTag', { tag: name.replace('-#', '/#') })
         }
         this.schemaTags.set(
