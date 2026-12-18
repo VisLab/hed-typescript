@@ -7,8 +7,20 @@ import { characterSets } from '../characterSets'
 import type SchemaEntryManager from '../entries/schemaEntryManager'
 import type SchemaAttribute from '../entries/attribute'
 import SchemaValueClass from '../entries/valueClass'
+import { VALUE_CLASS_NAMES } from '../knownNames'
 
 export default class ValueClassParser extends SchemaDefinitionEntryParser<SchemaValueClass> {
+  /**
+   * Value class names are case-insensitive (HED specification 3.1.5).
+   */
+  protected override get caseInsensitiveNames(): boolean {
+    return true
+  }
+
+  protected override get codeSpellings(): readonly string[] {
+    return VALUE_CLASS_NAMES
+  }
+
   public constructor(xmlCollection: HedSchemaXMLCollection, attributes: SchemaEntryManager<SchemaAttribute>) {
     super(xmlCollection, attributes)
   }

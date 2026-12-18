@@ -8,6 +8,31 @@ import { BidsHedIssue } from '../bids/types/issues'
 import { type BidsTsvElement } from '../bids/types/tsv'
 import { generateIssue, IssueError } from '../issues/issues'
 import { FilePath } from '../bids/types/file'
+import { characterSets } from '../schema/characterSets'
+
+const numericClassRule = characterSets.wordRule('numericClass')!
+
+/**
+ * The number in an onset cell, or NaN if the cell is not a number.
+ *
+ * An onset value is a number when, with the spaces before and after it removed, it is a valid numericClass value:
+ * the whole-value rule of numericClass in character_sets.json, which accepts the numbers of the BIDS number format.
+ * `0x10`, `Infinity`, `1_000`, `n/a` and an empty cell are not numbers. A value already stored as a number is a number
+ * when it is finite.
+ *
+ * @param onset - The onset cell as written; a cell missing from a sparse column of Map input is undefined.
+ * @returns The onset as a number, or NaN.
+ */
+export function onsetValue(onset: string | number | undefined): number {
+  if (typeof onset === 'number') {
+    return Number.isFinite(onset) ? onset : NaN
+  }
+  if (typeof onset !== 'string') {
+    return NaN
+  }
+  const text = onset.replace(/^ +| +$/g, '')
+  return numericClassRule.test(text) ? Number(text) : NaN
+}
 
 export class Event {
   /**
@@ -66,7 +91,7 @@ export class Event {
     if (group.requiresDefTag.length === 0 && !group.reservedTags.has('Delay')) {
       return [null, []]
     }
-    let onset = Number(element.onset)
+    let onset = onsetValue(element.onset)
     if (!Number.isFinite(onset)) {
       return [
         null,

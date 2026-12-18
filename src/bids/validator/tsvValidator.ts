@@ -5,7 +5,7 @@
 
 import { BidsHedIssue } from '../types/issues'
 import { isMissingTsvValue } from '../tsvParser'
-import { isPaddedName, stripNameWhitespace } from '../../utils/string'
+import { isPaddedName } from '../../utils/string'
 import { BidsTsvElement, type BidsTsvFile, BidsTsvRow } from '../types/tsv'
 import { BidsValidator } from './validator'
 import { parseHedString, parseStandaloneString } from '../../parser/parser'
@@ -15,7 +15,7 @@ import type ParsedHedSubstring from '../../parser/parsedHedSubstring'
 import { generateIssue } from '../../issues/issues'
 import { ReservedChecker } from '../../parser/reservedChecker'
 import { getTagListString, replaceColumnReferences } from '../../parser/parseUtils'
-import { EventManager } from '../../parser/eventManager'
+import { EventManager, onsetValue } from '../../parser/eventManager'
 import { type HedSchemas } from '../../schema/containers'
 
 /**
@@ -23,17 +23,6 @@ import { type HedSchemas } from '../../schema/containers'
  * markers (the value hed-python uses).
  */
 const ONSET_TOLERANCE = 1e-9
-
-/**
- * The number in an onset cell, or NaN if the cell is not a number (`n/a`, empty, or invalid).
- *
- * @param onset - The onset cell as written.
- * @returns The onset as a number, or NaN.
- */
-function onsetValue(onset: string): number {
-  const text = stripNameWhitespace(onset)
-  return text === '' ? NaN : Number(text)
-}
 
 /**
  * A piece of an event marker: the part of a row's annotation that is validated at one time.
@@ -107,6 +96,9 @@ export class BidsHedTsvValidator extends BidsValidator {
       return
     }
 
+    // Rows out of time order are valid but give one warning for the table (3.2.10.4).
+    this._checkOnsetOrder()
+
     // Validate the BIDS sidecar if it exists and return if there are errors
     if (this.tsvFile.mergedSidecar) {
       const issues = this.tsvFile.mergedSidecar.validate(this.hedSchemas)
@@ -147,6 +139,37 @@ export class BidsHedTsvValidator extends BidsValidator {
     if (this.errors.length === 0 && this.tsvFile.mergedSidecar?.hasHedData) {
       this._checkMissingHedWarning()
       this._checkMissingValueWarnings()
+    }
+  }
+
+  /**
+   * Report once for the table if the rows of a timeline table are not in time order.
+   *
+   * A row is out of order when its onset is earlier, by more than ONSET_TOLERANCE, than an onset above it. Rows
+   * whose onset is not a number (`n/a`, empty, or other text) have no time and are skipped (specification 3.2.10.4,
+   * Appendix B ONSETS_UNORDERED a).
+   */
+  private _checkOnsetOrder(): void {
+    const onsets = this.tsvFile.parsedTsv.get('onset')
+    if (onsets === undefined) {
+      return
+    }
+    let latest = -Infinity
+    for (const [index, cell] of onsets.entries()) {
+      const onset = onsetValue(cell)
+      if (!Number.isFinite(onset)) {
+        continue
+      }
+      if (onset < latest - ONSET_TOLERANCE) {
+        const tsvLine = String(index + 2)
+        this.warnings.push(
+          BidsHedIssue.fromHedIssue(generateIssue('onsetsUnordered', { onset: cell, tsvLine }), this.tsvFile.file, {
+            tsvLine,
+          }),
+        )
+        return
+      }
+      latest = Math.max(latest, onset)
     }
   }
 

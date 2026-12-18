@@ -47,6 +47,9 @@ export default function parseSchemaXML(data: string): HedSchemaXMLObject {
     'valueClassDefinition',
     'unitModifierDefinition',
     'unitClassDefinition',
+    'schemaSource',
+    'schemaPrefix',
+    'externalAnnotation',
   ])
   const parser = new XMLParser({
     ignoreAttributes: false,
