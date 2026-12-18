@@ -484,6 +484,8 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
     parentMap: Map<string, string>,
   ): void {
     this.schemaTags = new Map<string, SchemaTag>()
+    // The tags not kept: a "#" that is skipped and every tag below it.
+    const discarded = new Set<string>()
 
     for (const [name, valueAttributes] of valueAttributeDefinitions) {
       const booleanAttributes = booleanAttributeDefinitions.get(name) ?? new Set<SchemaAttribute>()
@@ -491,6 +493,12 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
       const unitClasses = tagUnitClassDefinitions.get(name) ?? []
       const valueClasses = tagValueClassDefinitions.get(name) ?? []
       const parentTagName = parentMap.get(lc(name))
+      if (parentTagName !== undefined && discarded.has(parentTagName)) {
+        // A descendant of a "#" that is not kept is not kept either: a "#" has no children, a compliance error
+        // of the schema, which loads anyway, and the descendant must not become a top-level tag.
+        discarded.add(lc(name))
+        continue
+      }
       const entryName = this._preferredName(name)
       // A tag hangs under the parent an earlier schema of the group declared, which mergeSchemaEntries keeps over this
       // schema's equivalent copy. A "#" child keeps this schema's copy: under a kept parent it is either a duplicate,
@@ -504,8 +512,9 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
 
       if (name.endsWith('-#')) {
         if (parentTag === undefined) {
-          // A "#" at the top level is a compliance error of the schema, which loads anyway (specification 3.1.2.4):
-          // it has no tag to take a value for, so it is skipped.
+          // A "#" at the top level is a compliance error of the schema, which loads anyway: it has no tag to take a
+          // value for, so it is skipped.
+          discarded.add(lc(name))
           continue
         }
         if (this.entryTypeMap.has(parentTagName!) && !this.entryTypeMap.has(lc(name))) {
@@ -514,6 +523,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
           // addEntry. A "#" child that a library adds as its own is rejected.
           const marked = [...valueAttributes.keys()].some((attribute) => attribute.name === 'inLibrary')
           if (!marked && isPartnerEntry(this.entryTypeMap.get(parentTagName!))) {
+            discarded.add(lc(name))
             continue
           }
           IssueError.generateAndThrow('lazyPartneredSchemasShareTag', { tag: name.replace('-#', '/#') })
