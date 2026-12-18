@@ -153,7 +153,9 @@ type SeenRow = { source: string; fields: Map<string, string> }
  * @throws {IssueError} If two rows with the same key have different contents.
  */
 export default function checkExtraRowConflicts(schemaXmls: Iterable<HedSchemaXMLObject>): void {
-  const partner = partnerRows(schemaXmls)
+  // Both passes read the schemas, so a single-use iterable is read into an array once.
+  const schemas = [...schemaXmls]
+  const partner = partnerRows(schemas)
   // Section name -> key -> the partner's row, then the rows of earlier libraries.
   const seen = new Map<string, Map<string, SeenRow[]>>(
     extraSections.map(({ name }) => [
@@ -163,7 +165,7 @@ export default function checkExtraRowConflicts(schemaXmls: Iterable<HedSchemaXML
       ),
     ]),
   )
-  for (const schemaXml of schemaXmls) {
+  for (const schemaXml of schemas) {
     const library = schemaXml.HED.$?.library
     if (library === undefined) {
       continue
