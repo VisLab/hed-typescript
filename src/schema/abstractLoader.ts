@@ -83,7 +83,7 @@ export default abstract class AbstractHedSchemaLoader {
    * @param prefix - The prefix whose schema object is being created.
    * @param xmlData - The schemas' XML data.
    * @returns The HED schema object.
-   * @throws {IssueError} If the group breaks a merge group rule or two of its schemas conflict.
+   * @throws {IssueError} If the group breaks a namespace group rule or two of its schemas conflict.
    */
   private async buildSchemaObjects(prefix: string, xmlData: HedSchemaXMLObject[]): Promise<HedSchema> {
     const names = xmlData.map((xml) => (xml.HED.$.library ?? '').toLowerCase())

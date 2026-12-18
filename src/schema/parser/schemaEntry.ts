@@ -167,7 +167,7 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
    * The name under which a new entry of this name is built.
    *
    * @remarks
-   * A name written with different capitalization in two schemas of a merge group takes the spelling of the first
+   * A name written with different capitalization in two schemas of a namespace group takes the spelling of the first
    * schema in the version specification that declares it (HED specification 3.1.2.4). The schemas are parsed in
    * another order (the base schema, then the merged and then the unmerged libraries), so the spellings are collected
    * from the listed order before parsing.

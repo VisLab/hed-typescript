@@ -86,7 +86,7 @@ export default class SchemaUnit extends SchemaEntryWithAttributes {
    * @param description - The description of this unit.
    * @param booleanAttributes - This unit's boolean attributes.
    * @param valueAttributes - This unit's key-value attributes.
-   * @param unitModifiers - The collection of unit modifiers (of every schema in the merge group, since units are
+   * @param unitModifiers - The collection of unit modifiers (of every schema in the namespace group, since units are
    *     built after the unit modifiers have been merged).
    */
   constructor(

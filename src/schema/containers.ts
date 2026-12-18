@@ -39,7 +39,7 @@ export class HedSchema {
   /**
    * Constructor.
    *
-   * @param xmlData - The schema XML data (of the schema that names the merge group).
+   * @param xmlData - The schema XML data (of the schema that names the namespace group).
    * @param entries - A collection of schema entries.
    * @param prefix - This schema's prefix in the active schema set.
    */
