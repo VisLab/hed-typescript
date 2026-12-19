@@ -20,7 +20,7 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
   private readonly standardNames = new Set<string>()
 
   /**
-   * Schema attribute names are case-insensitive (HED specification 3.1.5).
+   * Schema attribute names are case-insensitive.
    */
   protected override get caseInsensitiveNames(): boolean {
     return true
@@ -51,15 +51,15 @@ export default class AttributeParser extends SchemaEntryParser<SchemaAttribute> 
     const namesHere = new Set<string>()
     for (const definition of getDefinitionElements(schemaXml.HED, 'schemaAttribute')) {
       const attributeName = getElementName(definition)
-      // A name listed twice in one schema is a compliance error of that schema, which loads anyway (specification
-      // 3.1.2.4); the first declaration is kept. Schema attribute names are case-insensitive (specification 3.1.5).
+      // A name listed twice in one schema is a compliance error of that schema, which loads anyway;
+      // the first declaration is kept. Schema attribute names are case-insensitive.
       if (namesHere.has(attributeName.toLowerCase())) {
         continue
       }
       namesHere.add(attributeName.toLowerCase())
       if (unmerged && this.standardNames.has(attributeName.toLowerCase())) {
-        // An unmerged partnered library MUST NOT use a name of its standard partner (specification 7.4.1); such a
-        // library cannot be loaded (specification 3.1.2.4).
+        // An unmerged partnered library MUST NOT use a name of its standard partner; such a
+        // library cannot be loaded.
         IssueError.generateAndThrow('lazyPartneredSchemaOverloadsStandardEntry', { entryName: attributeName })
       }
       if (

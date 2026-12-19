@@ -11,7 +11,7 @@ import { VALUE_CLASS_NAMES } from '../knownNames'
 
 export default class ValueClassParser extends SchemaDefinitionEntryParser<SchemaValueClass> {
   /**
-   * Value class names are case-insensitive (HED specification 3.1.5).
+   * Value class names are case-insensitive.
    */
   protected override get caseInsensitiveNames(): boolean {
     return true

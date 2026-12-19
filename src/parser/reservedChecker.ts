@@ -2,9 +2,9 @@
  * This module holds the class for encapsulating the rules for "Reserved" tags.
  *
  * The rules come from src/data/json/reserved_tags.json, a verbatim copy of the reserved_tags.json that the HED
- * specification publishes (section 3.2.8, fields defined in Appendix A.6). Every row applies in every standard
+ * specification publishes. Every row applies in every standard
  * schema version >= 8.0.0, so no check here takes a version. The file is refused when this module loads if its
- * fileVersion major number is not 1 (Appendix A.6.1).
+ * fileVersion major number is not 1.
  *
  * @module parser/reservedChecker
  */
@@ -22,8 +22,8 @@ import { checkFileVersion } from '../utils/specFiles'
 checkFileVersion(reservedTags, 'fileVersion', 'reserved_tags.json')
 
 /**
- * The reserved tag whose group may not contain a Def-expand group at any level (specification 3.2.8.5, Appendix B
- * TAG_GROUP_ERROR f). reserved_tags.json has no field for this rule.
+ * The reserved tag whose group may not contain a Def-expand group at any level
+ * (TAG_GROUP_ERROR). reserved_tags.json has no field for this rule.
  */
 const DEF_EXPAND_FORBIDDEN_IN = 'Event-context'
 
@@ -65,8 +65,8 @@ interface ContentIssues {
 }
 
 /**
- * The issues for a content error of a reserved-tag group, keyed by the governing row's ERROR_CODE (specification
- * 3.2.8 rule 6): a wrong anchor, a wrong number of inner groups, and a column splice in a group whose row has
+ * The issues for a content error of a reserved-tag group, keyed by the governing row's ERROR_CODE:
+ * a wrong anchor, a wrong number of inner groups, and a column splice in a group whose row has
  * allowSpliceInGroup false (every TEMPORAL_TAG_ERROR row allows splices).
  */
 const CONTENT_ISSUES: Record<string, ContentIssues> = {
@@ -96,8 +96,8 @@ const CONTENT_ISSUES: Record<string, ContentIssues> = {
 }
 
 /**
- * The issue for a value outside the minValue or maxValue of a row, keyed by the row's ERROR_CODE (specification
- * Appendix A.3). Only Delay and Duration have a limit (TEMPORAL_TAG_ERROR p: the value is not negative).
+ * The issue for a value outside the minValue or maxValue of a row, keyed by the row's ERROR_CODE.
+ * Only Delay and Duration have a limit (TEMPORAL_TAG_ERROR: the value is not negative).
  */
 const VALUE_LIMIT_ISSUES: Record<string, string> = { TEMPORAL_TAG_ERROR: 'temporalTagValueLimit' }
 
@@ -152,7 +152,7 @@ export class ReservedChecker {
   /**
    * Check the value of a reserved tag against the minValue and maxValue of its row.
    *
-   * The limits apply to the number as written, before any unit conversion (specification Appendix A.3). A
+   * The limits apply to the number as written, before any unit conversion. A
    * placeholder and a value that is not a number are not checked here.
    *
    * @param tagName - The schema name of the tag.
@@ -222,7 +222,7 @@ export class ReservedChecker {
   }
 
   /**
-   * Check for tags with the unique attribute (specification 3.2.10.3, Appendix B TAG_NOT_UNIQUE a).
+   * Check for tags with the unique attribute (TAG_NOT_UNIQUE).
    *
    * @remarks
    * The unique attribute is inherited, and a tag with it and its descendants are counted together: a scope may
@@ -232,7 +232,7 @@ export class ReservedChecker {
    *
    * Each top-level group that has the form of a group a Delay moves to a later time (see {@link getDelayedContent})
    * is its own scope, and the rest of the string is one scope: the moved group takes no part in the checks of its
-   * own row (specification 3.2.8.4), and in a timeline file the event marker it joins is checked when the markers
+   * own row, and in a timeline file the event marker it joins is checked when the markers
    * are assembled. This holds in HED strings and sidecar values too, which have no time. The scopes depend on the
    * form only, not on the value of Delay, so a sidecar value such as `(Delay/# s, (Uniq-child))` is scoped as the
    * row it becomes once the placeholder is replaced.
@@ -259,7 +259,7 @@ export class ReservedChecker {
   }
 
   /**
-   * Return what a top-level group holding Delay places at its delayed time (specification 3.2.8.4).
+   * Return what a top-level group holding Delay places at its delayed time.
    *
    * @remarks
    * A group moves if it has exactly one Delay tag and one of two forms: Delay is its only top tag and it has one
@@ -333,8 +333,8 @@ export class ReservedChecker {
   }
 
   /**
-   * Check that no top-level group holds more than one tag with the topLevelTagGroup attribute (specification
-   * 3.2.7.2, Appendix B TAG_GROUP_ERROR c).
+   * Check that no top-level group holds more than one tag with the topLevelTagGroup attribute
+   * (TAG_GROUP_ERROR).
    *
    * @remarks
    * Each tag is tested on its own, so a tag and its descendant count as two. A group whose such tags are all
@@ -385,7 +385,7 @@ export class ReservedChecker {
   }
 
   /**
-   * Return the reserved tag whose row gives the group rules (specification 3.2.8 rule 3).
+   * Return the reserved tag whose row gives the group rules.
    *
    * @param reservedTags - The top-level reserved tags of one group.
    * @returns The only tag or, for two tags of which one lists the other in its secondaryWith, that other tag; null
@@ -429,16 +429,15 @@ export class ReservedChecker {
    *
    * Notes:
    *  - A content error (a column splice where none is allowed, the anchor, the number of inner groups) carries the
-   *    row's ERROR_CODE; a top-level tag the row does not allow is a placement error, reported as TAG_GROUP_ERROR
-   *    (specification 3.2.8 rule 6).
-   *  - A group holding a column splice anywhere is checked again on the assembled annotation, after substitution
-   *    (rule 5), so what the substitution may repair is not an error here: a missing anchor, too few inner
+   *    row's ERROR_CODE; a top-level tag the row does not allow is a placement error, reported as TAG_GROUP_ERROR.
+   *  - A group holding a column splice anywhere is checked again on the assembled annotation, after substitution,
+   *    so what the substitution may repair is not an error here: a missing anchor, too few inner
    *    groups, an inner group that holds only a splice (it fills or vanishes), and an anchor beside a tag whose
    *    row is secondary to one that requires an anchor (the splice may supply that tag). The checks that no
    *    substitution can repair are made: a splice where none is allowed, more than one anchor, a disallowed
    *    tag, too many inner groups that cannot vanish.
-   *  - An Event-context group must not contain a Def-expand group at any level (specification 3.2.8.5, Appendix B
-   *    TAG_GROUP_ERROR f); each one is reported.
+   *  - An Event-context group must not contain a Def-expand group at any level
+   *    (TAG_GROUP_ERROR); each one is reported.
    */
   private _checkGroupRequirements(group: ParsedHedGroup, reservedTags: ParsedHedTag[]): Issue[] {
     const governingTag = ReservedChecker.getGoverningTag(reservedTags)
@@ -457,7 +456,7 @@ export class ReservedChecker {
     }
     const deferred = !group.columnSpliceIterator().next().done
 
-    // No Def-expand group at any level of an Event-context group (3.2.8.5). A Def tag is allowed.
+    // No Def-expand group at any level of an Event-context group. A Def tag is allowed.
     if (governingTag.schemaTag.name === DEF_EXPAND_FORBIDDEN_IN) {
       const defExpandGroups = [...group.subParsedGroupIterator('Def-expand')]
       if (defExpandGroups.length > 0) {
@@ -470,7 +469,7 @@ export class ReservedChecker {
       }
     }
 
-    // A column splice anywhere in a group whose row does not allow one (rule 5).
+    // A column splice anywhere in a group whose row does not allow one.
     if (!row.allowSpliceInGroup) {
       const splices = [...group.columnSpliceIterator()]
       if (splices.length > 0) {
@@ -481,7 +480,7 @@ export class ReservedChecker {
       }
     }
 
-    // The anchor: exactly one Def tag or Def-expand group, or none at the top level of the group (rule 2). A
+    // The anchor: exactly one Def tag or Def-expand group, or none at the top level of the group. A
     // splice may supply a tag that takes over the group (Onset beside Delay), so until then a row that can be
     // secondary tolerates one anchor.
     const anchorCount = group.defCount

@@ -9,7 +9,7 @@ import { type HedSchemaXMLObject, type HedSchemaRootElement, type NodeElement } 
 import { IssueError } from '../issues/issues'
 
 /**
- * The section elements every schema file has, empty or not (HED specification A.3.1). The sources, prefixes and
+ * The section elements every schema file has, empty or not. The sources, prefixes and
  * external annotations sections may be missing.
  */
 const requiredSections = [

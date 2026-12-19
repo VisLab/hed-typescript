@@ -155,7 +155,7 @@ prints
 
 ```text
 HED_ERROR VALUE_INVALID error rate.tsv 2
-ERROR: [VALUE_INVALID] Invalid placeholder value for tag "Frequency/fast Hz". Tag "Frequency" has value classes [numericClass] but its value "fast" is not in any of them. TSV line: "2". (For more information on this HED error, see https://hed-specification.readthedocs.io/en/latest/Appendix_B.html#value-invalid.)
+ERROR: [VALUE_INVALID] Invalid placeholder value for tag "Frequency/fast Hz". Tag "Frequency" has value classes [numericClass] but its value "fast" is not in any of them. TSV line: "2". (For more information on this HED error, see https://www.hedtags.org/hed-specification/Appendix_B.html#value-invalid.)
 ```
 
 The line counts the header as line 1.

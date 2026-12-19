@@ -87,7 +87,7 @@ export class Definition {
    * @remarks
    *
    * Two definitions are the same when their names match without case, they have the same placeholder form, and their
-   * contents have one normalized form (specification 3.2.3 and 3.2.8.1, DEFINITION_INVALID i).
+   * contents have one normalized form (DEFINITION_INVALID).
    *
    * @param other - Another definition to compare with this one.
    * @returns True if the definitions are equivalent

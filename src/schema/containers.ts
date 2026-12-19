@@ -70,8 +70,7 @@ export class HedSchemas {
    *
    * @remarks
    * The empty string key ("") corresponds to the schema with no prefix,
-   * while other keys correspond to the respective prefixes, in lower case (namespace names are case-insensitive,
-   * specification 3.1.1).
+   * while other keys correspond to the respective prefixes, in lower case (namespace names are case-insensitive).
    */
   readonly schemas: Map<string, HedSchema>
 

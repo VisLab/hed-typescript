@@ -80,7 +80,7 @@ prints
 ```text
 null
 TAG_INVALID error
-ERROR: [TAG_INVALID] Invalid tag - "Blech". Tag extensions must have a parent in the HED schema.  (For more information on this HED error, see https://hed-specification.readthedocs.io/en/latest/Appendix_B.html#tag-invalid.)
+ERROR: [TAG_INVALID] Invalid tag - "Blech". Tag extensions must have a parent in the HED schema.  (For more information on this HED error, see https://www.hedtags.org/hed-specification/Appendix_B.html#tag-invalid.)
 ```
 
 A warning does not stop the string from being parsed. Extending a tag that the schema does not define, as in

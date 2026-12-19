@@ -37,7 +37,7 @@ export default class SchemaEntry {
    * @remarks
    *
    * Schema entries are deemed equivalent if they have the same name and description. Names are compared without
-   * regard to case, except for units and unit modifiers (HED specification 3.1.5): names that differ only in
+   * regard to case, except for units and unit modifiers: names that differ only in
    * capitalization are one name.
    *
    * @param other - A schema entry to compare with this one.
@@ -54,7 +54,7 @@ export default class SchemaEntry {
   }
 
   /**
-   * Whether the names of this kind of entry are case-sensitive (HED specification 3.1.5).
+   * Whether the names of this kind of entry are case-sensitive.
    *
    * @returns True for units and unit modifiers; false for tags, unit classes, value classes, schema attributes and
    *     schema properties.

@@ -40,7 +40,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
 
   /**
    * Tag names are case-insensitive, and a tag written with different capitalization in two schemas takes the
-   * spelling of the first listed one (HED specification 3.1.2.4). The tags are keyed lower-cased by this parser.
+   * spelling of the first listed one. The tags are keyed lower-cased by this parser.
    */
   protected override get keepsFirstListedSpelling(): boolean {
     return true
@@ -186,7 +186,7 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
    *
    * @remarks
    * Two tags of one name, or of names that differ only by case ("Item" under "Item"), are a compliance error of that
-   * schema (SCHEMA_DUPLICATE_NODE), which loads anyway (specification 3.1.2.4). Tags are in document order, parents
+   * schema (SCHEMA_DUPLICATE_NODE), which loads anyway. Tags are in document order, parents
    * first, so the first is kept and a later one, with its children, is dropped; the children of a dropped tag hang
    * under the kept tag of that name, so no tag becomes its own parent and only one declaration of a name per schema
    * reaches the merge comparison.
@@ -250,8 +250,8 @@ export default class TagParser extends SchemaEntryWithAttributesParser<SchemaTag
     for (const [shortName, valueAttributes] of valueAttributeDefinitions) {
       const root = valueAttributes.get(rootedAttribute)
       if (root) {
-        // A rooted attribute with other than one value is a compliance error of the schema, which loads anyway
-        // (specification 3.1.2.4): the first value is used.
+        // A rooted attribute with other than one value is a compliance error of the schema, which loads anyway:
+        // the first value is used.
         if (root.length > 0) {
           parentMap.set(lc(shortName), lc(root[0]))
         }

@@ -15,7 +15,7 @@ type ExtraSection = {
 
 /**
  * The extra sections: the section element, the row element, the section name in the specification, and the fields
- * that make up the key of a row (HED specification 3.1.2.2).
+ * that make up the key of a row.
  */
 const extraSections: ExtraSection[] = [
   { section: 'schemaSources', row: 'schemaSource', name: 'Sources', keyFields: ['name'] },
@@ -50,8 +50,8 @@ function rowFields(row: ExtraRowElement): Map<string, string> {
  * Whether a row of an extra section carries the inLibrary attribute.
  *
  * @param row - The XML element of the row.
- * @returns Whether the row has the inLibrary attribute. Schema attribute names are case-insensitive (HED specification
- *     3.1.5).
+ * @returns Whether the row has the inLibrary attribute. Schema attribute names are case-insensitive.
+ *
  */
 function hasInLibrary(row: ExtraRowElement): boolean {
   return (row.attribute ?? []).some((attribute) => String(attribute.name?._ ?? '').toLowerCase() === 'inlibrary')
