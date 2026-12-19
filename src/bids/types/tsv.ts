@@ -61,7 +61,7 @@ export class BidsTsvFile extends BidsFile {
 
   /**
    * Whether a cell of the first non-empty line of text TSV data is `HED` once trimmed, so the file carries HED even
-   * when its first line is malformed (specification 3.2.10).
+   * when its first line is malformed.
    */
   private readonly _hedInFirstNonEmptyLine: boolean
 
@@ -161,7 +161,7 @@ export class BidsTsvFile extends BidsFile {
    */
   public override get hasHedData(): boolean {
     // A padded "HED" header is still the HED column, so the file is checked and its header reported. So is a "HED"
-    // cell in the first non-empty line of text data, which an empty first line would otherwise hide (3.2.10).
+    // cell in the first non-empty line of text data, which an empty first line would otherwise hide.
     return (
       this.parsedTsv.has('HED') ||
       this.paddedColumns.some((column) => stripNameWhitespace(column) === 'HED') ||

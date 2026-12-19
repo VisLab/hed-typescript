@@ -21,7 +21,7 @@ export type OldParsedTSV = {
 const stripBOM = (str: string) => str.replace(/^\uFEFF/, '')
 const normalizeEOL = (str: string) => str.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
 /**
- * Split TSV contents into lines (specification 3.2.10).
+ * Split TSV contents into lines.
  *
  * Line breaks are \r\n, \r or \n. One line break at the end of the contents ends the last line and is not itself a
  * line; any other empty line is kept, so that it can be reported. Line 1 is always the first line, even when empty.
@@ -44,8 +44,8 @@ const splitLines = (contents: string): string[] => {
 /**
  * Split TSV contents into cells: the first line, which is the header, then one array per line after it.
  *
- * The header cells are the column names and the other cells the values, all exactly as written (specification
- * 3.2.9.1 and 3.2.10): nothing is trimmed, as for Map and {headers, rows} input. Every line is kept, so that row
+ * The header cells are the column names and the other cells the values, all exactly as written:
+ * nothing is trimmed, as for Map and {headers, rows} input. Every line is kept, so that row
  * index i is file line i + 1; an empty line becomes the row `['']` (see {@link findRowProblems}).
  *
  * @param contents - The contents of a TSV file.
@@ -76,7 +76,7 @@ export function isMissingTsvValue(value: unknown): boolean {
 /**
  * Build the column map of a table, keeping only the first column of a repeated header name.
  *
- * A repeated name is an error (specification 3.2.10, TABULAR_INVALID) that {@link findDuplicateHeaders} detects;
+ * A repeated name is an error (TABULAR_INVALID) that {@link findDuplicateHeaders} detects;
  * keeping one column per name keeps every column aligned with the rows instead of interleaving two columns.
  *
  * @param headers - The column names.
@@ -125,7 +125,7 @@ function repeatedNames(headers: string[]): string[] {
 }
 
 /**
- * Find the column names that break the rules for the first line of a tabular file (specification 3.2.10).
+ * Find the column names that break the rules for the first line of a tabular file.
  *
  * @param headers - The column names, exactly as written.
  * @returns Each name that begins or ends with whitespace once, in header order; the 1-based positions of the blank
@@ -186,7 +186,7 @@ export function parseTSVHeader(contents: string): string[] {
  * Determine whether a cell of the first non-empty line of TSV contents is `HED` once its leading and trailing
  * whitespace is removed.
  *
- * Such a file carries HED even when a malformed first line hides its HED column (specification 3.2.10), so it is
+ * Such a file carries HED even when a malformed first line hides its HED column, so it is
  * validated and the malformed line reported.
  *
  * @param contents - The contents of a TSV file.
@@ -198,7 +198,7 @@ export function firstNonEmptyLineHasHed(contents: string): boolean {
 }
 
 /**
- * The lines of a tabular file that break the line rules of specification 3.2.10.
+ * The lines of a tabular file that break the line rules.
  */
 export type TsvRowProblems = {
   /** The 1-based numbers of the empty lines other than the first. */
@@ -209,7 +209,7 @@ export type TsvRowProblems = {
 
 /**
  * Find the lines other than the first that are empty or have a different number of cells than the first line
- * (specification 3.2.10, TABULAR_INVALID).
+ * (TABULAR_INVALID).
  *
  * An empty line is reported as an empty line only, not also as a wrong cell count. For text contents, an empty line
  * is a line with no characters; for {headers, rows} data, a row with no cells, since a row `['']` is one empty

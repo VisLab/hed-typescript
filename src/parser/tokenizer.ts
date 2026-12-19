@@ -49,8 +49,8 @@ export class SubstringSpec {
 /**
  * A blank directly before or after a slash of a tag, recorded by the tokenizer.
  *
- * Whether it is an error depends on where the tag's value starts, which only the schema knows (specification 3.2.2,
- * TAG_INVALID b), so the tag converter decides.
+ * Whether it is an error depends on where the tag's value starts, which only the schema knows
+ * (TAG_INVALID), so the tag converter decides.
  */
 export interface SlashBlank {
   /**
@@ -559,7 +559,7 @@ export class HedStringTokenizer {
     const bounds = getTrimmedBounds(this.state.currentToken)
     if (bounds === null) {
       if (this.state.librarySchema) {
-        // TAG_EMPTY d: a namespace prefix is not followed by a tag (Ex: "ts:" or "(ts:)").
+        // TAG_EMPTY: a namespace prefix is not followed by a tag (Ex: "ts:" or "(ts:)").
         this.pushIssue(
           'emptyTagFound',
           i,
@@ -609,7 +609,7 @@ export class HedStringTokenizer {
    */
   private _checkForBadPlaceholderIssues(): string {
     // A "#" before the first slash is part of the tag name, not a placeholder (Ex: "Red#", "#/x"). Such a tag is
-    // not in the schema and is reported as TAG_INVALID by the tag converter (specification Appendix B).
+    // not in the schema and is reported as TAG_INVALID by the tag converter.
     const firstSlash = this.state.currentToken.indexOf(CHARACTERS.SLASH)
     if (firstSlash === -1) {
       return ''

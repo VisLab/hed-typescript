@@ -39,7 +39,7 @@ export class HedSchema {
   /**
    * Constructor.
    *
-   * @param xmlData - The schema XML data (of the schema that names the merge group).
+   * @param xmlData - The schema XML data (of the schema that names the namespace group).
    * @param entries - A collection of schema entries.
    * @param prefix - This schema's prefix in the active schema set.
    */
@@ -70,8 +70,7 @@ export class HedSchemas {
    *
    * @remarks
    * The empty string key ("") corresponds to the schema with no prefix,
-   * while other keys correspond to the respective prefixes, in lower case (namespace names are case-insensitive,
-   * specification 3.1.1).
+   * while other keys correspond to the respective prefixes, in lower case (namespace names are case-insensitive).
    */
   readonly schemas: Map<string, HedSchema>
 

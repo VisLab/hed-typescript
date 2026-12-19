@@ -135,7 +135,7 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
   }
 
   /**
-   * Whether the names of this entry type are case-insensitive (HED specification 3.1.5).
+   * Whether the names of this entry type are case-insensitive.
    *
    * @remarks
    * Unit class, value class, schema attribute and schema property names are; unit modifier names are not, and tags
@@ -167,8 +167,8 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
    * The name under which a new entry of this name is built.
    *
    * @remarks
-   * A name written with different capitalization in two schemas of a merge group takes the spelling of the first
-   * schema in the version specification that declares it (HED specification 3.1.2.4). The schemas are parsed in
+   * A name written with different capitalization in two schemas of a namespace group takes the spelling of the first
+   * schema in the version specification that declares it. The schemas are parsed in
    * another order (the base schema, then the merged and then the unmerged libraries), so the spellings are collected
    * from the listed order before parsing.
    *
@@ -229,9 +229,8 @@ export abstract class SchemaEntryParser<T extends SchemaEntry> {
    * The name under which an entry of this name is or would be stored.
    *
    * @remarks
-   * For a case-insensitive entry type, a name that differs from a stored one only in capitalization is the same name
-   * (HED specification 3.1.5), and the stored spelling, that of the first schema that declares the element, is kept
-   * (HED specification 3.1.2.4).
+   * For a case-insensitive entry type, a name that differs from a stored one only in capitalization is the same name,
+   * and the stored spelling, that of the first schema that declares the element, is kept.
    *
    * @param name - The name as written.
    * @returns The key of entryTypeMap for that name.
@@ -366,7 +365,7 @@ export abstract class SchemaEntryWithAttributesParser<
    *
    * @param elements - The XML elements.
    * @param namer - A function giving the name of an element.
-   * @param foldCase - Whether the names are case-insensitive (HED specification 3.1.5).
+   * @param foldCase - Whether the names are case-insensitive.
    * @returns The boolean attributes, value attributes, and descriptions of the elements, keyed by name.
    */
   protected _parseAttributeElements(
@@ -381,8 +380,8 @@ export abstract class SchemaEntryWithAttributesParser<
 
     for (const element of elements) {
       const elementName = namer(element)
-      // A name listed twice in one schema is a compliance error of that schema, which loads anyway (specification
-      // 3.1.2.4); the first declaration is kept, so only one declaration per schema reaches the merge comparison.
+      // A name listed twice in one schema is a compliance error of that schema, which loads anyway;
+      // the first declaration is kept, so only one declaration per schema reaches the merge comparison.
       const duplicateKey = foldCase ? elementName.toLowerCase() : elementName
       if (namesHere.has(duplicateKey)) {
         continue
@@ -408,8 +407,8 @@ export abstract class SchemaEntryWithAttributesParser<
       const attributeName = getElementName(tagAttribute)
       const attribute = this.attributes.getEntry(attributeName)
       if (!attribute) {
-        // An attribute the schema does not define is a compliance error of that schema, which loads anyway
-        // (specification 3.1.2.4); the attribute is ignored.
+        // An attribute the schema does not define is a compliance error of that schema, which loads anyway;
+        // the attribute is ignored.
         continue
       }
       if (tagAttribute.value === undefined) {
@@ -475,8 +474,8 @@ export abstract class SchemaDefinitionEntryParser<
       const description = descriptions.get(name)
       const existing = this.entryTypeMap.get(this._storedName(name))
       if (schemaXml.HED.$.unmerged === true && existing !== undefined && !existing.hasAttribute('inLibrary')) {
-        // An unmerged partnered library MUST NOT use a name of its standard partner (specification 7.4.1), except a
-        // unit class it names only to add units; such a library cannot be loaded (specification 3.1.2.4).
+        // An unmerged partnered library MUST NOT use a name of its standard partner, except a
+        // unit class it names only to add units; such a library cannot be loaded.
         if (this._extendsPartnerEntry(description, booleanAttributes, valueAttributes)) {
           continue
         }

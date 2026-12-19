@@ -31,7 +31,7 @@ export default class SchemaAttribute extends SchemaEntry {
   constructor(name: string, description: string | undefined, properties: Set<SchemaProperty>, recursive: boolean) {
     super(name, description)
     this._properties = properties
-    // Schema attribute names are case-insensitive (HED specification 3.1.5).
+    // Schema attribute names are case-insensitive.
     this._recursive =
       recursive || [...SchemaAttribute.ALWAYS_RECURSIVE].some((always) => always.toLowerCase() === name.toLowerCase())
   }
@@ -68,7 +68,7 @@ export default class SchemaAttribute extends SchemaEntry {
     if (!super.equivalent(other)) {
       return false
     }
-    // Schema property names are case-insensitive (HED specification 3.1.5).
+    // Schema property names are case-insensitive.
     const propertyNames = new Set([...this._properties].map((property) => property.name.toLowerCase()))
     const otherPropertyNames = new Set([...other._properties].map((property) => property.name.toLowerCase()))
     return propertyNames.symmetricDifference(otherPropertyNames).size === 0

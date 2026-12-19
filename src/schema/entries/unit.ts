@@ -12,12 +12,12 @@ import { checkFileVersion } from '../../utils/specFiles'
  *
  * src/data/json/unit_plurals.json is a verbatim copy of the unit_plurals.json that the HED specification publishes
  * (docs/source/_static/unit_plurals.json); the unit_plurals.yml workflow fails when it drifts. No plural is derived
- * by a rule (specification section 3.1.4.4): a unit name that is a key has that plural, a unit name that is not a
+ * by a rule: a unit name that is a key has that plural, a unit name that is not a
  * key has none, and a unit symbol is never a key.
  *
  * @param data - The parsed content of a unit_plurals.json file.
  * @returns The plural of each listed unit name, by name (case-sensitive).
- * @throws {IssueError} An internalError if the file's file_version major number is not 1 (Appendix A.6.1).
+ * @throws {IssueError} An internalError if the file's file_version major number is not 1.
  */
 export function readUnitPlurals(data: unknown): Map<string, string> {
   checkFileVersion(data, 'file_version', 'unit_plurals.json')
@@ -86,7 +86,7 @@ export default class SchemaUnit extends SchemaEntryWithAttributes {
    * @param description - The description of this unit.
    * @param booleanAttributes - This unit's boolean attributes.
    * @param valueAttributes - This unit's key-value attributes.
-   * @param unitModifiers - The collection of unit modifiers (of every schema in the merge group, since units are
+   * @param unitModifiers - The collection of unit modifiers (of every schema in the namespace group, since units are
    *     built after the unit modifiers have been merged).
    */
   constructor(
@@ -264,7 +264,7 @@ export default class SchemaUnit extends SchemaEntryWithAttributes {
   }
 
   /**
-   * Unit and unit modifier names are case-sensitive (HED specification 3.1.5).
+   * Unit and unit modifier names are case-sensitive.
    */
   protected override get caseSensitiveName(): boolean {
     return true

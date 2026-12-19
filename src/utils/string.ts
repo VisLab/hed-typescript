@@ -48,7 +48,7 @@ export function parseJson(jsonText: string): JsonObject {
 
 /**
  * The whitespace that a column name or a top-level sidecar key must not begin or end with: blank, tab, LF and CR
- * (specification 3.2.10). Other Unicode spaces, which String.prototype.trim also removes, are not in the set.
+ * Other Unicode spaces, which String.prototype.trim also removes, are not in the set.
  */
 export const NAME_WHITESPACE = ' \t\n\r'
 
