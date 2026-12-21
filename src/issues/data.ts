@@ -205,7 +205,7 @@ const issueData: Record<string, IssueType> = {
   defExpandContentsInvalid: {
     hedCode: 'DEF_EXPAND_INVALID',
     level: 'error',
-    message: issueMessageTemplate`Def-expand contents "${'contents'}" disagree with evaluated definition "${'contentsDef'}".`,
+    message: issueMessageTemplate`Def-expand contents "${'contents'}" disagree with evaluated definition "${'defContents'}".`,
   },
   duplicateDefinition: {
     hedCode: 'DEFINITION_INVALID',
@@ -599,12 +599,17 @@ const issueData: Record<string, IssueType> = {
   sidecarKeyMissing: {
     hedCode: 'SIDECAR_KEY_MISSING',
     level: 'warning',
-    message: issueMessageTemplate`Values "${'values'}" appear for sidecar key "${'sidecarKey'}" of file "${'file'}", but were not defined in any associated sidecar.`,
+    message: issueMessageTemplate`Values "${'values'}" appear for sidecar key "${'sidecarKey'}" of file "${'filePath'}", but were not defined in any associated sidecar.`,
   },
   hedUsedAsSpliceButNoTsvHed: {
     hedCode: 'SIDECAR_KEY_MISSING',
     level: 'warning',
-    message: issueMessageTemplate`Key "{HED}" was referenced in sidecar for file "${'file'}", but this file does not have a HED column.`,
+    message: issueMessageTemplate`Key "{HED}" was referenced in sidecar for file "${'filePath'}", but this file does not have a HED column.`,
+  },
+  sidecarSpliceColumnMissing: {
+    hedCode: 'SIDECAR_KEY_MISSING',
+    level: 'warning',
+    message: issueMessageTemplate`Column "${'column'}" is referenced in curly braces in a sidecar for file "${'filePath'}", but this file does not have that column.`,
   },
   illegalSidecarHedType: {
     hedCode: 'SIDECAR_INVALID',
