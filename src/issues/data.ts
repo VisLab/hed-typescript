@@ -15,11 +15,6 @@ type IssueType = {
 
 const issueData: Record<string, IssueType> = {
   // Syntax issues
-  parentheses: {
-    hedCode: 'PARENTHESES_MISMATCH',
-    level: 'error',
-    message: issueMessageTemplate`Number of opening and closing parentheses are unequal. ${'opening'} opening parentheses. ${'closing'} closing parentheses.`,
-  },
   unopenedParenthesis: {
     hedCode: 'PARENTHESES_MISMATCH',
     level: 'error',
@@ -81,11 +76,6 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`Tag has extra blank at index ${'index'} of string "${'string'}".`,
   },
-  extraCommaOrInvalid: {
-    hedCode: 'TAG_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Either "${'previousTag'}" contains a comma when it should not or "${'tag'}" is not a valid tag.`,
-  },
   invalidTagPrefix: {
     hedCode: 'TAG_NAMESPACE_PREFIX_INVALID',
     level: 'error',
@@ -105,16 +95,6 @@ const issueData: Record<string, IssueType> = {
     hedCode: 'TAG_REQUIRES_CHILD',
     level: 'error',
     message: issueMessageTemplate`Tag "${'tag'}" requires a value.`,
-  },
-  childForbidden: {
-    hedCode: 'TAG_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Child tag or value not allowed - "${'tag'}".`,
-  },
-  requiredPrefixMissing: {
-    hedCode: 'REQUIRED_TAG_MISSING',
-    level: 'warning',
-    message: issueMessageTemplate`Tag with prefix "${'tagPrefix'}" is required.`,
   },
   unitClassInvalidUnit: {
     hedCode: 'UNITS_INVALID',
@@ -152,11 +132,6 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`HED value string "${'string'}" is missing a required # placeholder for sidecar key "${'sidecarKey'}".`,
   },
-  extraPlaceholder: {
-    hedCode: 'PLACEHOLDER_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`HED value string "${'string'}" has too many placeholders in sidecar key "${'sidecarKey'}".`,
-  },
   invalidPlaceholderInDefinition: {
     hedCode: 'DEFINITION_INVALID',
     level: 'error',
@@ -171,11 +146,6 @@ const issueData: Record<string, IssueType> = {
     hedCode: 'DEFINITION_INVALID',
     level: 'error',
     message: issueMessageTemplate`Invalid definition manager "${'defManager'}", usually because invalid external definitions were provided to a sidecar or tsv.`,
-  },
-  nestedDefinition: {
-    hedCode: 'DEFINITION_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Illegal nested definition in tag group for definition "${'definition'}".`,
   },
   missingDefinitionForDef: {
     hedCode: 'DEF_INVALID',
@@ -207,30 +177,10 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`Def-expand contents "${'contents'}" disagree with evaluated definition "${'defContents'}".`,
   },
-  duplicateDefinition: {
-    hedCode: 'DEFINITION_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Definition "${'definition'}" is declared multiple times. This instance's tag group is "${'tagGroup'}".`,
-  },
   conflictingDefinitions: {
     hedCode: 'DEFINITION_INVALID',
     level: 'error',
     message: issueMessageTemplate`Definition "${'definition1'}" and "${'definition2'}" conflict.`,
-  },
-  duplicateDefinitionNames: {
-    hedCode: 'DEFINITION_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Definition "${'definition1'}" and "${'definition2'}" have same name but are not equivalent.`,
-  },
-  multipleTagGroupsInDefinition: {
-    hedCode: 'DEFINITION_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Multiple inner tag groups found in definition "${'definition'}".`,
-  },
-  illegalDefinitionGroupTag: {
-    hedCode: 'DEFINITION_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Illegal tag "${'tag'}" in tag group for definition "${'definition'}".`,
   },
   illegalDefinitionContext: {
     hedCode: 'DEFINITION_INVALID',
@@ -252,11 +202,6 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`${'tag'} found for inactive onset with definition name and value "${'definition'}".`,
   },
-  temporalWithoutInnerGroup: {
-    hedCode: 'TEMPORAL_TAG_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`${'tag'} found without an included inner top-level tag group. This instance's tag group is "${'tagGroup'}".`,
-  },
   temporalWithWrongNumberDefs: {
     hedCode: 'TEMPORAL_TAG_ERROR',
     level: 'error',
@@ -266,16 +211,6 @@ const issueData: Record<string, IssueType> = {
     hedCode: 'TEMPORAL_TAG_ERROR',
     level: 'error',
     message: issueMessageTemplate`${'tag'} found in tag group "${'tagGroup'}" with too many or too few inner tag groups.`,
-  },
-  temporalWithoutDefinition: {
-    hedCode: 'TEMPORAL_TAG_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`${'tag'} found in tag group "${'tagGroup'}" without an included definition.`,
-  },
-  extraTagsInTemporal: {
-    hedCode: 'TEMPORAL_TAG_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`Extra top-level tags or tag groups found in onset, inset, or offset group "${'tagGroup'}" with definition "${'definition'}".`,
   },
   temporalTagInNonTemporalContext: {
     hedCode: 'TEMPORAL_TAG_ERROR',
@@ -297,21 +232,6 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`The value ${'value'} of tag "${'tag'}" is ${'relation'} value this tag may have, ${'limit'}.`,
   },
-  duplicateTemporal: {
-    hedCode: 'TEMPORAL_TAG_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`HED event string "${'string'}" has onset/offset/inset tags with duplicated definition "${'definition'}".`,
-  },
-  multipleTemporalTags: {
-    hedCode: 'TEMPORAL_TAG_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`HED event string "${'string'}" has multiple temporal tags ${'tags'} in the same group.`,
-  },
-  multipleRequiresDefTags: {
-    hedCode: 'TEMPORAL_TAG_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`HED event string "${'string'}" has multiple temporal tags ${'tags'} that require a definition in the same group.`,
-  },
   simultaneousDuplicateEvents: {
     hedCode: 'TEMPORAL_TAG_ERROR',
     level: 'error',
@@ -322,25 +242,10 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`Tag(s) "${'tag'}" must appear in a tag group.`,
   },
-  invalidTagGroup: {
-    hedCode: 'TAG_GROUP_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`"${'tagGroup'}" has invalid group tags or invalid number of subgroups.`,
-  },
-  forbiddenSubgroupTags: {
-    hedCode: 'TAG_GROUP_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`Tag "${'tag'}" in "${'string'}" cannot have tags "${'tagList'}" in a subgroup.`,
-  },
   invalidTopLevelTagGroupTag: {
     hedCode: 'TAG_GROUP_ERROR',
     level: 'error',
     message: issueMessageTemplate`Tag "${'tag'}" is only allowed inside of a top-level tag group, but is not at top level in "${'string'}".`,
-  },
-  invalidGroupTags: {
-    hedCode: 'TAG_GROUP_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`Tags "${'tags'}" in "${'string'}" cannot be in a subgroups together.`,
   },
   invalidGroupTopTags: {
     hedCode: 'TAG_GROUP_ERROR',
@@ -367,11 +272,6 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`Tag(s) "${'tag'}" should be in a top group in "${'string'}".`,
   },
-  invalidGroupTag: {
-    hedCode: 'TAG_GROUP_ERROR',
-    level: 'error',
-    message: issueMessageTemplate`Tag(s) "${'tag'}" should be in a group in "${'string'}".`,
-  },
   // Tag conversion issues
   invalidParentNode: {
     hedCode: 'TAG_EXTENSION_INVALID',
@@ -392,11 +292,6 @@ const issueData: Record<string, IssueType> = {
     hedCode: 'TAG_INVALID',
     level: 'error',
     message: issueMessageTemplate`HED string is not a string (null, undefined, or another type).`,
-  },
-  duplicateTagsInSchema: {
-    hedCode: 'SCHEMA_DUPLICATE_NODE',
-    level: 'error',
-    message: issueMessageTemplate`Source HED schema is invalid as it contains duplicate tags.`,
   },
   // Curly brace issues
   unopenedCurlyBrace: {
@@ -438,16 +333,6 @@ const issueData: Record<string, IssueType> = {
     hedCode: 'CHARACTER_INVALID',
     level: 'error',
     message: issueMessageTemplate`Curly brace expression "${'string'}" found in the HED column of a TSV file.`,
-  },
-  curlyBracesNotAllowed: {
-    hedCode: 'CHARACTER_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Curly brace expression not allowed in "${'string'}".`,
-  },
-  recursiveCurlyBraces: {
-    hedCode: 'SIDECAR_BRACES_INVALID',
-    level: 'error',
-    message: issueMessageTemplate`Sidecar key "${'sidecarKey'}", which has curly braces, is illegally referred to by a string using curly braces.`,
   },
   recursiveCurlyBracesWithKey: {
     hedCode: 'SIDECAR_BRACES_INVALID',
@@ -544,11 +429,6 @@ const issueData: Record<string, IssueType> = {
     hedCode: 'SCHEMA_LOAD_FAILED',
     level: 'error',
     message: issueMessageTemplate`HED standard schema version ${'version'} is not supported; the earliest supported version is 8.0.0.`,
-  },
-  invalidSchema: {
-    hedCode: 'SCHEMA_LOAD_FAILED',
-    level: 'error',
-    message: issueMessageTemplate`The HED schema is invalid - "${'error'}".`,
   },
   schemaXmlNotWellFormed: {
     hedCode: 'SCHEMA_LOAD_FAILED',
