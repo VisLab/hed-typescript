@@ -59,7 +59,9 @@ Never quote pass or skip counts in a committed file: they change with every comm
 - `src/data/json/reserved_tags.json`, `character_sets.json`, and `unit_plurals.json` are verbatim copies of the hed-specification files of the same names. Never edit or reformat them (`.prettierignore` excludes them); replace each with the published file. `reserved_tags.yml`, `character_sets.yml`, and `unit_plurals.yml` compare them byte for byte with hed-specification `main` weekly.
 - Two modules are Node-only and have browser twins, swapped by the `browser` field in `package.json`: `src/schema/loader.ts` -> `browserLoader.ts`, and `src/bids/accessors/directory.ts` -> `directory.browser.ts`. Anything that needs `fs` or another Node built-in goes behind one of them; `dist/esm/` must contain no `node:` import, because browser bundlers consume it.
 - Never edit files under `spec_tests/hed-tests/`; changes to the suite go to hed-tests, and this repo moves the submodule pin.
-- Pull requests go to `fix_required`, not `main`; `fix_required` reaches `main` by its own pull request.
+- Work goes on the current branch, never on `main`. If the current branch is `main`, ask before editing.
+- Do not cite a hed-specification section number, appendix letter or reason letter in source code, comments, error messages, tests or user documentation. They go stale when the specification is reorganized. State the rule in words or name the error code (`TEMPORAL_TAG_ERROR`); a link to an error code's entry in the published specification is fine, and the documentation may name Appendix B as the list of error codes. One exception: the files copied from hed-specification and hed-schemas (`src/data/json/`, `src/data/schemas/`) and the test schemas in `tests/schemaData/` keep their text.
+- No comment, test name or message cites a working ruling, a person, or a `.status/` decision or plan.
 
 ## Related repositories
 
