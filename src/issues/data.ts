@@ -440,6 +440,16 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`The schema file has no "${'section'}" element. Every section but sources, prefixes and external annotations is required, even if empty.`,
   },
+  missingSchemaHeaderVersion: {
+    hedCode: 'SCHEMA_LOAD_FAILED',
+    level: 'error',
+    message: issueMessageTemplate`The schema file header has no "version" attribute. The header version must be a semantic version (major.minor.patch).`,
+  },
+  invalidSchemaHeaderVersion: {
+    hedCode: 'SCHEMA_LOAD_FAILED',
+    level: 'error',
+    message: issueMessageTemplate`The schema file header version "${'version'}" is not a semantic version (major.minor.patch).`,
+  },
   // BIDS issues
   duplicateTsvColumn: {
     hedCode: 'TABULAR_INVALID',
