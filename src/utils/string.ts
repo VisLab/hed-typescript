@@ -18,17 +18,14 @@ export function getCharacterCount(string: string, characterToCount: string): num
 }
 
 /**
- * Split a string on a given delimiter, trim the substrings, and remove any blank substrings from the returned array.
+ * Split a string on a given delimiter and trim the substrings. A blank substring is kept as an empty string.
  *
  * @param string - The string to split.
  * @param delimiter - The delimiter on which to split.
- * @returns The split string with blanks removed and the remaining entries trimmed.
+ * @returns The trimmed substrings.
  */
-export function splitStringTrimAndRemoveBlanks(string: string, delimiter: string = ','): string[] {
-  return string
-    .split(delimiter)
-    .map((item) => item.trim())
-    .filter(Boolean)
+export function splitStringAndTrim(string: string, delimiter: string = ','): string[] {
+  return string.split(delimiter).map((item) => item.trim())
 }
 
 /**

@@ -21,4 +21,10 @@ describe('String utility functions', () => {
       assert.strictEqual(resultF, 1)
     })
   })
+
+  describe('Splitting and trimming', () => {
+    it('must trim every substring and keep the blank ones', () => {
+      assert.deepStrictEqual(stringUtils.splitStringAndTrim(' a b, c ,, '), ['a b', 'c', '', ''])
+    })
+  })
 })

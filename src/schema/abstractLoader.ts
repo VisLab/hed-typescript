@@ -12,7 +12,7 @@ import SchemaParser from './parser/schemaParser'
 import { SchemaSpec, SchemasSpec } from './specs'
 import { HedSchemaXMLCollection, type HedSchemaXMLObject } from './xmlType'
 import { IssueError, type IssueParameters } from '../issues/issues'
-import { splitStringTrimAndRemoveBlanks } from '../utils/string'
+import { splitStringAndTrim } from '../utils/string'
 import parseSchemaXML from '../utils/xml'
 
 /**
@@ -62,13 +62,17 @@ export default abstract class AbstractHedSchemaLoader {
   /**
    * Build HED schemas from a version specification string.
    *
-   * @param hedVersionString - The HED version specification string (can contain comma-separated versions).
+   * @param hedVersionString - The HED version specification string (can contain comma-separated versions;
+   *   spaces around an entry are ignored, and an empty entry is refused).
    * @returns A Promise that resolves to the built schemas.
    * @throws {IssueError} If the schema specification is invalid or schemas cannot be built.
    */
   public async buildSchemasFromVersion(hedVersionString?: string): Promise<HedSchemas> {
     hedVersionString ??= ''
-    const hedVersionSpecStrings = splitStringTrimAndRemoveBlanks(hedVersionString, ',')
+    const hedVersionSpecStrings = hedVersionString.trim() === '' ? [] : splitStringAndTrim(hedVersionString, ',')
+    if (hedVersionSpecStrings.includes('')) {
+      IssueError.generateAndThrow('invalidSchemaSpecification', { spec: hedVersionString })
+    }
     const hedVersionSpecs = SchemasSpec.parseVersionSpecs(hedVersionSpecStrings)
     return this.buildSchemas(hedVersionSpecs)
   }

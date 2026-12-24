@@ -7,6 +7,7 @@ import castArray from 'lodash/castArray'
 import semver from 'semver'
 
 import { IssueError } from '../issues/issues'
+import { isSemanticVersion } from '../utils/version'
 
 /**
  * A namespace name or a library name in a version specification: one or more ASCII letters.
@@ -134,11 +135,11 @@ export class SchemaSpec {
    * @param libraryVersionSpec - The schema string to split (library_version format).
    * @param originalVersion - The original version string for error reporting.
    * @returns An array with [library, version] where library may be empty string.
-   * @throws {IssueError} If the schema specification format is invalid or version is not valid semver.
+   * @throws {IssueError} If the schema specification format is invalid or the version is not a semantic version.
    */
   private static _splitLibraryAndVersion(libraryVersionSpec: string, originalVersion: string): [string, string] {
     const [library, version] = SchemaSpec._splitVersionSegments(libraryVersionSpec, originalVersion, '_')
-    if (!semver.valid(version)) {
+    if (!isSemanticVersion(version)) {
       IssueError.generateAndThrow('invalidSchemaSpecification', { spec: originalVersion })
     }
     return [library, version]
