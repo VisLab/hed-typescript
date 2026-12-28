@@ -26,7 +26,7 @@ Run from the repo root, on Node.js 22 or later.
 
 CI (`.github/workflows/`): `tests.yml` runs `npm test` and `npm run testSpecs` on Node 22, LTS, and current, and fails on any tracked file with CRLF line endings; `typos.yaml` runs the spelling check without the submodule; `coverage.yml` and `codeql.yml`; `reserved_tags.yml`, `character_sets.yml`, and `unit_plurals.yml` (below); `deploy-pages.yml` builds the documentation site and API reference under `docs/_build/html` on every pull request and every push to `main`, and publishes them from `main` only; `publish.yml` publishes to npm on a GitHub release.
 
-The pre-commit hook (`.husky/pre-commit`) runs prettier on staged files under `src/` and then the whole `npm test`.
+The pre-commit hook (`.husky/pre-commit`) runs prettier on staged files under `src/`, then the whole `npm test` and `npm run testSpecs`.
 
 Never quote pass or skip counts in a committed file: they change with every commit.
 

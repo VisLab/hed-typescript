@@ -176,3 +176,16 @@ export function replaceColumnReferences(
   })
   return cleanupEmpties(result)
 }
+
+/**
+ * Replace every placeholder in a sidecar annotation with a value.
+ *
+ * A `#` inside curly braces is part of a column name, not a placeholder. The value is inserted literally.
+ *
+ * @param annotation - A sidecar annotation, possibly with curly-brace references.
+ * @param value - The value to put in place of each placeholder.
+ * @returns The annotation with every placeholder replaced.
+ */
+export function replacePlaceholders(annotation: string, value: string): string {
+  return annotation.replace(/\{[^{}]*}|#/g, (match) => (match === '#' ? value : match))
+}

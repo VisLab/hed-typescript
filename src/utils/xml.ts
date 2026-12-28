@@ -5,7 +5,12 @@
 
 import { XMLParser, XMLValidator } from 'fast-xml-parser'
 
-import { type HedSchemaXMLObject, type HedSchemaRootElement, type NodeElement } from '../schema/xmlType'
+import {
+  type HedSchemaXMLObject,
+  type HedSchemaRootElement,
+  type NamedElement,
+  type NodeElement,
+} from '../schema/xmlType'
 import { IssueError } from '../issues/issues'
 import { isSemanticVersion } from './version'
 
@@ -23,12 +28,28 @@ const requiredSections = [
 ] as const
 
 /**
+ * The elements that must have a name: the schema elements and their definitions, the schema attributes, and the
+ * properties of schema attributes.
+ */
+const namedElements = new Set([
+  'node',
+  'attribute',
+  'property',
+  'unit',
+  'propertyDefinition',
+  'schemaAttributeDefinition',
+  'valueClassDefinition',
+  'unitModifierDefinition',
+  'unitClassDefinition',
+])
+
+/**
  * Parse the schema XML data.
  *
  * @param data - The XML data.
  * @returns The schema XML data.
- * @throws {IssueError} If the data is not well-formed XML, lacks a required section, or its header has no valid version
- *     or an invalid withStandard.
+ * @throws {IssueError} If the data is not well-formed XML, lacks a required section, has a schema element or attribute
+ *     with no name, or its header has no valid version or an invalid withStandard.
  */
 export default function parseSchemaXML(data: string): HedSchemaXMLObject {
   const validation = XMLValidator.validate(data)
@@ -83,6 +104,7 @@ export default function parseSchemaXML(data: string): HedSchemaXMLObject {
   const xmlData = parser.parse(data) as HedSchemaXMLObject
   checkSections(xmlData)
   checkHeaderVersions(data)
+  checkElementNames(xmlData.HED, 'the "HED" element')
   setParent(xmlData.HED)
   return xmlData
 }
@@ -142,6 +164,35 @@ function checkHeaderVersions(data: string): void {
   }
   if (withStandard !== undefined && !isSemanticVersion(withStandard)) {
     IssueError.generateAndThrow('invalidSchemaHeaderWithStandard', { withStandard })
+  }
+}
+
+/**
+ * Check that every element that must have a name has one that is not blank.
+ *
+ * This runs before the parents of the nodes are set, so the data is still a tree.
+ *
+ * @param element - The parsed XML of an element.
+ * @param container - A description of the element for the message.
+ * @throws {IssueError} If a named element inside this one has an empty name or no name.
+ */
+function checkElementNames(element: unknown, container: string): void {
+  if (typeof element !== 'object' || element === null) {
+    return
+  }
+  for (const [childName, childValue] of Object.entries(element)) {
+    const children: unknown[] = Array.isArray(childValue) ? childValue : [childValue]
+    for (const child of children) {
+      let description = `the "${childName}" element`
+      if (namedElements.has(childName)) {
+        const name = String((child as Partial<NamedElement>).name?._ ?? '').trim()
+        if (name === '') {
+          IssueError.generateAndThrow('missingSchemaElementName', { element: childName, container })
+        }
+        description += ` "${name}"`
+      }
+      checkElementNames(child, description)
+    }
   }
 }
 

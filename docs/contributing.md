@@ -54,8 +54,8 @@ The unit tests are in `tests/`: hand-written tests in `tests/otherTests/`, tests
 `tests/jsonTests/` with their data in `tests/jsonTestData/`, a sample BIDS dataset in `tests/bidsDemoData/`, and
 helpers in `tests/testHelpers/`.
 
-The pre-commit hook formats the staged files under `src/` with Prettier and then runs `npm test`, so a commit
-waits for the whole unit suite.
+The pre-commit hook formats the staged files under `src/` with Prettier and then runs `npm test` and
+`npm run testSpecs`, so a commit waits for the unit suite and the hed-tests cases.
 
 ## The hed-tests conformance suite
 
