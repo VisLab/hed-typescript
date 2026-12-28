@@ -192,6 +192,16 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`Definition "${'definition'}" is in the sidecar entry of column "${'sidecarKey'}", which the table has. Definitions belong in an entry whose key is not a column name.`,
   },
+  definitionInReferencedEntry: {
+    hedCode: 'DEFINITION_INVALID',
+    level: 'error',
+    message: issueMessageTemplate`Definition "${'definition'}" is in the sidecar entry "${'sidecarKey'}", which is referenced in curly braces. Only the entry of a column can be referenced, and definitions do not belong in one.`,
+  },
+  definitionInMixedEntry: {
+    hedCode: 'DEFINITION_INVALID',
+    level: 'error',
+    message: issueMessageTemplate`Definition "${'definition'}" is in a sidecar entry that also has the annotation "${'string'}", which is not a definition. An entry with definitions must hold only definitions.`,
+  },
   illegalInExclusiveContext: {
     hedCode: 'DEFINITION_INVALID',
     level: 'error',
@@ -439,6 +449,11 @@ const issueData: Record<string, IssueType> = {
     hedCode: 'SCHEMA_LOAD_FAILED',
     level: 'error',
     message: issueMessageTemplate`The schema file has no "${'section'}" element. Every section but the prologue, epilogue, sources, prefixes and external annotations is required, even if empty.`,
+  },
+  missingSchemaElementName: {
+    hedCode: 'SCHEMA_LOAD_FAILED',
+    level: 'error',
+    message: issueMessageTemplate`The schema file has a "${'element'}" element with an empty name or no name in ${'container'}.`,
   },
   missingSchemaHeaderVersion: {
     hedCode: 'SCHEMA_LOAD_FAILED',
