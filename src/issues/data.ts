@@ -172,6 +172,11 @@ const issueData: Record<string, IssueType> = {
     level: 'error',
     message: issueMessageTemplate`The Definition or Def-expand tag "${'tag'}" in "${'tagGroup'}" has other definition-related tags in subgroups.`,
   },
+  uniqueTagInDefinition: {
+    hedCode: 'DEFINITION_INVALID',
+    level: 'error',
+    message: issueMessageTemplate`The definition "${'definition'}" in "${'tagGroup'}" contains the tag "${'tag'}", but a definition cannot contain a tag with the unique attribute.`,
+  },
   defExpandContentsInvalid: {
     hedCode: 'DEF_EXPAND_INVALID',
     level: 'error',
